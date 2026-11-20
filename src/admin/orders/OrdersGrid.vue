@@ -40,9 +40,9 @@
       :locale-text="AG_GRID_LOCALE_FR"
       row-model-type="infinite"
       :pagination="true"
-      :pagination-page-size="20"
-      :pagination-page-size-selector="[20, 50, 100]"
-      :cache-block-size="20"
+      :pagination-page-size="taillePage"
+      :pagination-page-size-selector="TAILLES_PAGE"
+      :cache-block-size="taillePage"
       :max-concurrent-datasource-requests="1"
       :infinite-initial-row-count="1"
       :row-selection="rowSelection"
@@ -53,6 +53,7 @@
       dom-layout="autoHeight"
       :suppress-cell-focus="true"
       @grid-ready="onGridReady"
+      @pagination-changed="onPaginationChanged"
       @row-selected="onRowSelected"
       @model-updated="restaurerSelection"
       @filter-changed="onFilterChanged"
@@ -138,7 +139,19 @@ const emit = defineEmits(['selection-changed', 'total-changed', 'date-filter-cha
 
 const CLE_DISPOSITION = 'rosa.grid.orders.v1'
 
+/*
+ * Paliers de pagination.
+ *
+ * `cacheBlockSize` doit suivre la taille de page, et ne le fait pas tout seul :
+ * AG Grid v36 lit l'option telle quelle sans la déduire de `paginationPageSize`.
+ * Figée à 20, une page de 1000 lignes serait servie en cinquante requêtes.
+ * Les deux sont donc liées à la même référence, et un changement de palier
+ * purge le cache pour que les blocs repartent à la bonne taille.
+ */
+const TAILLES_PAGE = [20, 50, 100, 200, 400, 500, 600, 700, 800, 1000]
+
 let gridApi = null
+const taillePage = ref(20)
 const total = ref(0)
 const menuOuvert = ref(false)
 const menuColonnes = ref(null)
@@ -463,6 +476,28 @@ function recharger() {
  */
 function relirePage() {
   gridApi?.refreshInfiniteCache()
+}
+
+/**
+ * L'agent vient de changer le nombre de lignes par page.
+ *
+ * `cacheBlockSize` ne suit pas de lui-même : il faut le réécrire, puis purger
+ * le cache pour que les blocs déjà chargés — à l'ancienne taille — laissent la
+ * place. Sans la purge, la grille mélangerait des blocs de deux tailles et
+ * réclamerait des plages qui ne tombent plus juste.
+ *
+ * Le garde sur l'égalité est indispensable : `paginationChanged` se déclenche
+ * aussi à chaque chargement de données, et purger à ce moment-là relancerait
+ * un chargement — donc une purge, en boucle.
+ */
+function onPaginationChanged() {
+  const taille = gridApi?.paginationGetPageSize?.()
+
+  if (!taille || taille === taillePage.value) return
+
+  taillePage.value = taille
+  gridApi.setGridOption('cacheBlockSize', taille)
+  gridApi.purgeInfiniteCache()
 }
 
 // Les filtres externes changent souvent par petites touches (une pastille, une
