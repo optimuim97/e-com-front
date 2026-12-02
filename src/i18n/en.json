@@ -13,7 +13,12 @@
       "madeInCI": "Proudly made in Côte d'Ivoire"
     },
     "defaultTagline": "Rosa Beauty Facial Care was born from a simple conviction: the rose is one of the most powerful ingredients for natural beauty. We formulate each product with natural active ingredients to provide effective, gentle care that respects your skin.",
-    "storyLink": "Our story & values"
+    "storyLink": "Our story & values",
+    "rating": "Average rating",
+    "ratingNote": "from one published review | from {count} published reviews",
+    "careRangesNote": "Complete rituals, from cleansing to care",
+    "deliveryDelayNote": "Across Côte d'Ivoire, tracked in real time",
+    "satisfiedClientsNote": "Served in store, on WhatsApp and online"
   },
   "aboutPage": {
     "eyebrow": "Our story",
@@ -348,6 +353,15 @@
     "cardPaymentError": "The card payment could not be started. Try again or choose another payment method.",
     "orderNo": "Order no.",
     "emailPlaceholder": "To receive your invoice"
+  },
+  "christmas": {
+    "titleEm": "Christmas sale",
+    "eyebrow": "Christmas offer",
+    "title": "The big",
+    "lead": "Savings on a selection of treatments,",
+    "rate": "up to −35%",
+    "upTo": "up to",
+    "cta": "See the offers"
   },
   "common": {
     "contact": "Contact",

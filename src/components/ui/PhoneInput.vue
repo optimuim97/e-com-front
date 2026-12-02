@@ -81,12 +81,31 @@ let iti = null
  */
 const utilsReady = () => Boolean(intlTelInput.utils)
 
+/**
+ * Retire l'indicatif que la cliente a retapé.
+ *
+ * Le champ montre « +225 » à côté et n'attend que la partie nationale. Celle
+ * qui colle son numéro entier le faisait doubler : « +225 2250100382 » partait
+ * à la commande, et dix chiffres commençant par 2 ont la forme d'un fixe —
+ * le serveur l'acceptait, le livreur appelait dans le vide.
+ */
+function sansIndicatif(digits, code) {
+  if (!code) return digits
+
+  while (digits.startsWith(code) && digits.length > code.length) {
+    digits = digits.slice(code.length)
+  }
+
+  return digits
+}
+
 /** Ce que le champ rend au parent : « +225 0709080706 ». */
 function currentValue() {
   if (!iti) return ''
 
-  const dial   = '+' + (iti.getSelectedCountry()?.dialCode ?? '')
-  const digits = (inputEl.value?.value ?? '').replace(/\D/g, '')
+  const code   = iti.getSelectedCountry()?.dialCode ?? ''
+  const dial   = '+' + code
+  const digits = sansIndicatif((inputEl.value?.value ?? '').replace(/\D/g, ''), code)
 
   if (!digits) return ''
 

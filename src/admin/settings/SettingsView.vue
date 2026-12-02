@@ -471,14 +471,29 @@
             </div>
 
             <!--
-              Transit times behind the delivery date shown to customers. Abidjan
-              is not listed: it is delivered the day after its extraction.
+              Le délai entre l'extraction du soir et la sortie des colis. Il
+              décale TOUTES les dates annoncées aux clientes : c'est le point
+              de départ du calcul, les transports ci-dessous s'y ajoutent.
             -->
+            <div class="field">
+              <label class="label">Départ des colis après l'extraction</label>
+              <input
+                v-model.number="form.delivery_ship_after_extraction_days"
+                type="number" min="0" max="14" class="input input--sm"
+                placeholder="1"
+              />
+              <p class="hint">
+                En jours. 1 = extraction à 21 h, départ le lendemain matin.
+                Mettre 2 décale d'autant toutes les dates promises.
+              </p>
+            </div>
+
+            <!-- Transport par zone, à compter du départ de la boutique. -->
             <div class="field transit">
               <label class="label">Durée de transport annoncée aux clientes</label>
               <p class="hint">
-                En jours, à compter du départ de la boutique (lendemain de l'extraction de 21 h).
-                Abidjan : livraison le lendemain de l'extraction, sans réglage.
+                En jours, à compter du départ de la boutique. Zéro = livrée le
+                jour du départ, ce qui est le cas d'Abidjan par défaut.
               </p>
               <div class="transit__grid">
                 <span></span>
@@ -1348,6 +1363,9 @@ const tabs = [
 // Zones with a configurable transit time; placeholders mirror the server
 // defaults (DeliveryEstimate::TRANSIT_DEFAULTS).
 const transitZones = [
+  // Abidjan était livrée le jour même, écrit dans le code. La boutique peut
+  // désormais l'allonger quand le volume l'impose.
+  { key: "abidjan", label: "Abidjan", min: 0, max: 0 },
   { key: "interior", label: "Hors Abidjan", min: 1, max: 2 },
   { key: "sous_region", label: "Sous-région", min: 3, max: 7 },
   { key: "international", label: "International (DHL)", min: 3, max: 5 },
@@ -1381,6 +1399,7 @@ const form = ref({
   // Destinataires des feuilles d'extraction du soir (séparés par des virgules).
   shipment_sheet_recipients: "",
   shipment_totals_recipients: "",
+  delivery_ship_after_extraction_days: null,
   // Transit times (days) behind the customer delivery date. Empty = the
   // server default shown as placeholder.
   delivery_transit_interior_min: "",

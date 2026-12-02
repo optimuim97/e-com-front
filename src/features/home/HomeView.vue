@@ -20,6 +20,10 @@
          une promotion sur la maladie. -->
     <PinkOctoberSection v-if="isPinkOctober" />
 
+    <!-- 1b bis. Noël — rien avant le 8 décembre.
+         Les dates vivent dans sections/christmas.js, pas ici. -->
+    <ChristmasPromoSection v-if="christmasOn" />
+
     <!-- 1c. Opération en cours — juste sous l'accroche, le créneau standard
          d'une campagne : visible sans repousser la marque. Rien ne s'affiche
          hors période de promotion. -->
@@ -99,6 +103,8 @@ import NewCollectionSection from '@/features/home/sections/NewCollectionSection.
 import FlashSaleSection     from '@/features/home/sections/FlashSaleSection.vue'
 import PromoBannerSection   from '@/features/home/sections/PromoBannerSection.vue'
 import PinkOctoberSection   from '@/features/home/sections/PinkOctoberSection.vue'
+import ChristmasPromoSection from '@/features/home/sections/ChristmasPromoSection.vue'
+import { christmasIsOn }    from '@/features/home/sections/christmas.js'
 import AboutSection         from '@/features/home/sections/AboutSection.vue'
 import ExploreSection       from '@/features/home/sections/ExploreSection.vue'
 import TestimonialsSection  from '@/features/home/sections/TestimonialsSection.vue'
@@ -179,6 +185,10 @@ function addToCart(product) {
  */
 const isPinkOctober = computed(() => new Date().getMonth() === 9)
 
+/* Hors période, la section ne se monte pas du tout — elle ne décide pas
+   elle-même de se cacher, sinon son fond occuperait la page pour rien. */
+const christmasOn = computed(() => christmasIsOn())
+
 const benefits = computed(() => [
   {
     icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
@@ -211,22 +221,44 @@ const promises = computed(() => [
 ])
 
 /* ── Stats dynamiques ────────────────────────────────────────────────────── */
+/*
+ * Les chiffres de la section « Notre histoire ».
+ *
+ * Deux viennent de la base, deux sont des affirmations de la marque — et la
+ * distinction est faite ici, en clair, pour qu'on sache lesquels bougent tout
+ * seuls et lesquels engagent la boutique.
+ */
 const dynamicStats = computed(() => [
   {
-    // Volontairement statique : clients_count ne compte que les comptes
-    // créés sur le site (une poignée), pas les clientes servies. L'afficher
-    // donnait « 11+ », en contradiction avec la page À propos.
-    value: '5 000+',
-    label: t('about.satisfiedClients'),
+    // RÉEL : moyenne des avis publiés, calculée côté serveur.
+    value: homeStats.value.rating_avg
+      ? `${String(homeStats.value.rating_avg).replace('.', ',')}/5`
+      : '—',
+    label: t('about.rating'),
+    note:  homeStats.value.reviews_count
+      ? t('about.ratingNote', { count: homeStats.value.reviews_count }, homeStats.value.reviews_count)
+      : '',
   },
-  { value: '100%', label: t('about.naturalPure') },
   {
-    value: categories.value.length || 5,
+    // RÉEL : nombre de catégories actives servies par l'API.
+    value: categories.value.length || '—',
     label: t('about.careRanges'),
+    note:  t('about.careRangesNote'),
   },
   {
+    // RÉEL : le réglage d'administration, le même qui sert au tunnel.
     value: settings.shippingDelay,
     label: t('about.deliveryDelay'),
+    note:  t('about.deliveryDelayNote'),
+  },
+  {
+    // AFFIRMATION, pas une mesure : `clients_count` ne compte que les comptes
+    // créés sur le site — une poignée — et non les clientes servies au
+    // comptoir et sur WhatsApp. Ce chiffre est celui que la boutique avance
+    // sur sa page À propos ; le changer se décide là-bas, pas ici.
+    value: '5 000+',
+    label: t('about.satisfiedClients'),
+    note:  t('about.satisfiedClientsNote'),
   },
 ])
 </script>

@@ -23,6 +23,37 @@
       </div>
     </div>
 
+    <!--
+      Doublons probables — même cliente, même panier.
+
+      Ici et pas seulement dans « À traiter » : passée l'extraction du soir,
+      deux colis sont sur la route et un revient. Le tableau de bord est le
+      premier écran ouvert le matin ; c'est là que l'alerte a une chance
+      d'être vue à temps.
+
+      Rien ne s'affiche quand il n'y en a pas : un bandeau permanent à zéro
+      apprend à ne plus le regarder.
+    -->
+    <RouterLink
+      v-if="duplicateGroups > 0"
+      :to="{ name: 'admin.attention' }"
+      class="dash-dup"
+    >
+      <span class="dash-dup__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 012-2h10" />
+        </svg>
+      </span>
+      <span class="dash-dup__body">
+        <strong>
+          {{ duplicateGroups }} doublon{{ duplicateGroups > 1 ? 's' : '' }} probable{{ duplicateGroups > 1 ? 's' : '' }}
+        </strong>
+        <span>Même cliente, même panier — à vérifier avant l'extraction du soir.</span>
+      </span>
+      <span class="dash-dup__go" aria-hidden="true">→</span>
+    </RouterLink>
+
     <!-- ── KPI Cards ── -->
     <div class="kpi-grid">
       <div v-for="kpi in kpis" :key="kpi.label"
@@ -261,6 +292,9 @@ const lowStock     = ref([])
 const salesChart   = ref([])
 const loading      = ref(true)
 
+/** Groupes de commandes qui se ressemblent assez pour être la même, deux fois. */
+const duplicateGroups = ref(0)
+
 // ── Date du jour ─────────────────────────────────────────────────────────────
 const formattedDate = computed(() =>
   new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -431,17 +465,71 @@ async function charger() {
   }
 }
 
+/**
+ * Les doublons, à part du reste.
+ *
+ * Appel séparé, et volontairement silencieux : c'est un signalement, pas une
+ * donnée du tableau de bord. S'il échoue, le tableau s'affiche quand même —
+ * perdre tout l'écran parce qu'un bandeau n'a pas pu se charger serait une
+ * mauvaise affaire.
+ */
+async function chargerDoublons() {
+  try {
+    const { data } = await api.get('/admin/orders/duplicates', { params: { count: 1 } })
+    duplicateGroups.value = data.total ?? (data.data?.length ?? 0)
+  } catch {
+    duplicateGroups.value = 0
+  }
+}
+
 function changerPeriode(cle) {
   if (periode.value === cle || loading.value) return
   periode.value = cle
   charger()
 }
 
-onMounted(charger)
+onMounted(() => {
+  charger()
+  chargerDoublons()
+})
 </script>
 
 <style scoped>
 .dash { display: flex; flex-direction: column; gap: var(--space-5); }
+
+/* ── Doublons ──
+   Assez visible pour arrêter l'œil, assez sobre pour ne pas crier : c'est une
+   vérification à faire, pas une panne. */
+.dash-dup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid #fecaca;
+  border-left: 3px solid #dc2626;
+  border-radius: var(--radius-md);
+  background: #fff7f7;
+  color: inherit;
+  text-decoration: none;
+}
+.dash-dup:hover { background: #fff1f1; }
+
+.dash-dup__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.dash-dup__body { display: flex; flex-direction: column; min-width: 0; }
+.dash-dup__body strong { font-size: 0.875rem; color: #b91c1c; }
+.dash-dup__body span { font-size: 0.75rem; color: var(--gray-500); }
+
+.dash-dup__go { margin-left: auto; color: #b91c1c; font-size: 1.125rem; }
 
 /* ── Welcome bar ── */
 .welcome-bar {

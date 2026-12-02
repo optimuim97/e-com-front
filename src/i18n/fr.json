@@ -13,7 +13,12 @@
       "madeInCI": "Fabriqué en Côte d'Ivoire avec fierté"
     },
     "defaultTagline": "Rosa Beauty Facial Care est née d'une conviction simple : la rose est l'un des ingrédients les plus puissants pour la beauté naturelle. Nous formulons chaque produit avec des actifs d'origine naturelle pour offrir des soins efficaces, doux et respectueux de votre peau.",
-    "storyLink": "Notre histoire & nos valeurs"
+    "storyLink": "Notre histoire & nos valeurs",
+    "rating": "Note moyenne",
+    "ratingNote": "sur un avis publié | sur {count} avis publiés",
+    "careRangesNote": "Des rituels complets, du nettoyage au soin",
+    "deliveryDelayNote": "Partout en Côte d'Ivoire, suivi en temps réel",
+    "satisfiedClientsNote": "Servies en boutique, sur WhatsApp et en ligne"
   },
   "aboutPage": {
     "eyebrow": "Notre histoire",
@@ -205,7 +210,7 @@
     "promoCode": "Code promo",
     "promoPlaceholder": "Code promo",
     "checkout": "Passer la commande",
-    "guarantee": "Paiement sécurisé · Livraison 48h",
+    "guarantee": "Paiement sécurisé · Livraison 48 h",
     "codeInvalid": "Code invalide.",
     "remove": "Retirer",
     "decrease": "Diminuer",
@@ -234,7 +239,7 @@
     "optional": "optionnel",
     "sameAsShipping": "Identique à l'adresse de livraison",
     "standardShipping": "Livraison standard (2-5 jours) - Gratuite",
-    "expressShipping": "Livraison express (24-48h) - 2000 XOF",
+    "expressShipping": "Livraison express (24-48 h) - 2000 XOF",
     "summary": "Récapitulatif",
     "emptyCart": "Votre panier est vide.",
     "confirmOrder": "Confirmer la commande",
@@ -349,6 +354,15 @@
     "orderNo": "Commande n°",
     "emailPlaceholder": "Pour recevoir votre facture"
   },
+  "christmas": {
+    "titleEm": "promo de Noël",
+    "eyebrow": "Offre de Noël",
+    "title": "Grande",
+    "lead": "Des remises sur une sélection de soins,",
+    "rate": "jusqu'à −35 %",
+    "upTo": "jusqu'à",
+    "cta": "Voir les promotions"
+  },
   "common": {
     "contact": "Contact",
     "profile": "Mon profil",
@@ -451,7 +465,7 @@
     "locationSub": "Livraison nationale",
     "faqTitle": "Questions fréquentes",
     "faq1q": "Quels sont vos délais de livraison ?",
-    "faq1a": "Nous livrons à Abidjan sous 24–48h et dans le reste de la Côte d'Ivoire sous 2–5 jours ouvrés.",
+    "faq1a": "Nous livrons à Abidjan sous 24–48 h et dans le reste de la Côte d'Ivoire sous 2–5 jours ouvrés.",
     "faq2q": "Puis-je retourner un produit ?",
     "faq2a": "Nous n'acceptons pas de retour après livraison. Nous vous invitons à vérifier votre commande dès la réception, en présence du livreur, afin de signaler tout problème immédiatement.",
     "faq3q": "Vos produits sont-ils testés sur les peaux noires ?",
@@ -754,7 +768,7 @@
     "ctaProgram": "Notre programme",
     "natural": "100% naturel",
     "noParaben": "Sans paraben",
-    "delivery48h": "Livraison 48h",
+    "delivery48h": "Livraison 48 h",
     "return14d": "Votre satisfaction garantie",
     "flashBadge": "Vente flash",
     "defaultProductName": "Huile de Rose Musquée Pure",
@@ -998,7 +1012,7 @@
     "addToWishlist": "Ajouter aux favoris",
     "addedToCart": "✓ Produit ajouté au panier",
     "natural": "100% naturel",
-    "delivery48h": "Livraison 48h",
+    "delivery48h": "Livraison 48 h",
     "return14d": "Votre satisfaction garantie",
     "featured": "Vedette",
     "soldOut": "Épuisé",
