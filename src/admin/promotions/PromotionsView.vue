@@ -68,9 +68,25 @@
                   plafond {{ fmt(promo.max_discount_amount) }}
                 </small>
               </td>
-              <td class="period">{{ periodLabel(promo) }}</td>
+              <td class="period">
+                {{ periodLabel(promo) }}
+                <!-- Une cadence au compteur met l'envoi de 21 h en sommeil : il
+                     faut pouvoir le voir sans ouvrir chaque opération. -->
+                <small v-if="promo.export_every_orders" class="cap">
+                  extraction / {{ promo.export_every_orders }} cdes
+                </small>
+              </td>
               <td><span :class="stateClass(promo)">{{ stateLabel(promo) }}</span></td>
               <td class="admin-table__action">
+                <!-- Le stock engagé est une décision à part de la remise : il se
+                     tient sur son propre écran, et c'est là qu'on suit ce qui
+                     est parti. -->
+                <RouterLink
+                  class="btn btn-xs btn-outline"
+                  :to="{ name: 'admin.promo-stock', params: { id: promo.id } }"
+                >
+                  Stock
+                </RouterLink>
                 <button class="btn btn-xs btn-outline" @click="openModal(promo)">Modifier</button>
                 <button class="btn btn-xs btn-danger" @click="remove(promo)">Supprimer</button>
               </td>
@@ -95,7 +111,7 @@ import { usePersistedFilters } from '@/admin/utils/persistedFilters'
 import { RouterLink } from 'vue-router'
 import api from '@/api'
 import PromotionFormModal from './PromotionFormModal.vue'
-import { TYPES, typeLabel } from './promotion.constants'
+import { periodLabel, stateClass, stateLabel, TYPES, typeLabel } from './promotion.constants'
 
 const promotions = ref([])
 const loading    = ref(true)
@@ -153,41 +169,6 @@ function discountLabel(promo) {
   return promo.discount_type === 'percent'
     ? `−${Number(promo.value)} %`
     : `−${fmt(promo.value)}`
-}
-
-function periodLabel(promo) {
-  const d = (v) => v ? new Date(v).toLocaleDateString('fr-FR') : null
-  const from = d(promo.starts_at)
-  const to   = d(promo.ends_at)
-  if (from && to) return `${from} → ${to}`
-  if (from)       return `dès le ${from}`
-  if (to)         return `jusqu'au ${to}`
-  return 'sans limite'
-}
-
-/**
- * Trois états distincts : une promotion peut être active mais programmée
- * pour plus tard, ce qu'un simple « active/inactive » masquerait.
- */
-function isRunning(promo) {
-  if (!promo.is_active) return false
-  const now = Date.now()
-  if (promo.starts_at && new Date(promo.starts_at).getTime() > now) return false
-  if (promo.ends_at   && new Date(promo.ends_at).getTime()   < now) return false
-  return true
-}
-
-function stateLabel(promo) {
-  if (!promo.is_active) return 'Désactivée'
-  if (isRunning(promo)) return 'En cours'
-  if (promo.starts_at && new Date(promo.starts_at) > new Date()) return 'Programmée'
-  return 'Terminée'
-}
-
-function stateClass(promo) {
-  if (isRunning(promo)) return 'badge badge-success'
-  if (!promo.is_active) return 'badge badge-muted'
-  return 'badge badge-warning'
 }
 
 onMounted(fetchPromotions)

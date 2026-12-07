@@ -8,9 +8,10 @@
  * (`availability`), et les écrans lisent cette décision ici.
  */
 
-export const AVAILABLE     = 'available'
-export const QUOTA_REACHED = 'quota_reached'
-export const OUT_OF_STOCK  = 'out_of_stock'
+export const AVAILABLE      = 'available'
+export const QUOTA_REACHED   = 'quota_reached'
+export const PROMO_SOLD_OUT  = 'promo_sold_out'
+export const OUT_OF_STOCK    = 'out_of_stock'
 
 /**
  * État de l'article.
@@ -38,6 +39,11 @@ export function isOrderable(product) {
  * jour vient d'être épuisé : on dit « lundi prochain ». La semaine suit celle
  * du serveur, qui tourne à l'heure d'Abidjan (GMT, sans heure d'été).
  *
+ * Un engagement de promotion épuisé ne dit **jamais** « de retour lundi ». Le
+ * quota hebdomadaire revient lundi, une opération non : elle est terminée pour
+ * cet article, et lui promettre un retour serait une promesse que la boutique
+ * ne peut pas tenir.
+ *
  * @param {object} product
  * @param {string} scope  espace de clés i18n : `product` ou `common`
  */
@@ -45,11 +51,43 @@ export function unavailableLabelKey(product, scope = 'product') {
   switch (availabilityOf(product)) {
     case QUOTA_REACHED:
       return `${scope}.${new Date().getUTCDay() === 1 ? 'backNextMonday' : 'backMonday'}`
+    case PROMO_SOLD_OUT:
+      return `${scope}.promoSoldOut`
     case OUT_OF_STOCK:
       return `${scope}.soldOut`
     default:
       return null
   }
+}
+
+/**
+ * Clé de la phrase qui explique le refus, ou null s'il n'y a rien à expliquer.
+ *
+ * Elle vit ici et non dans la fiche produit : l'écran codait « tout est parti
+ * pour cette semaine » en dur, et une opération épuisée héritait donc d'une
+ * explication fausse. Le badge et la phrase doivent suivre la même source.
+ */
+export function unavailableHintKey(product, scope = 'product') {
+  switch (availabilityOf(product)) {
+    case QUOTA_REACHED:
+      return `${scope}.quotaReachedHint`
+    case PROMO_SOLD_OUT:
+      return `${scope}.promoSoldOutHint`
+    default:
+      return null
+  }
+}
+
+/**
+ * Délai de livraison annoncé par l'opération en cours, en jours, ou null.
+ *
+ * Nul = le délai habituel de la boutique s'applique, et la fiche n'annonce
+ * rien de particulier. Zéro est en revanche une annonce : « livré le jour
+ * même ».
+ */
+export function promoLeadTimeDays(product) {
+  const jours = product?.promo_lead_time_days
+  return typeof jours === 'number' ? jours : null
 }
 
 /**

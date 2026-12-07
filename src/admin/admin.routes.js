@@ -13,11 +13,21 @@ export default {
     { path: 'orders',                       name: 'admin.orders',                 meta: { permission: 'orders.view' },          component: () => import('./orders/OrdersView.vue') },
     { path: 'pos',                          name: 'admin.pos',                    meta: { permission: 'pos.use' },              component: () => import('./pos/PosView.vue') },
     { path: 'whatsapp',                     name: 'admin.whatsapp',               meta: { permission: 'whatsapp.view' },        component: () => import('./whatsapp/WhatsAppInboxView.vue') },
-    // Déclarée avant `orders/:id`, sinon « expeditions » serait avalé comme un
-    // identifiant de commande par la route paramétrée.
+    // Déclarées avant `orders/:id`, sinon « expeditions » et « orders/promo »
+    // seraient avalés comme des identifiants de commande par la route
+    // paramétrée.
     { path: 'expeditions',                  name: 'admin.expeditions',            meta: { permission: 'orders.view' },          component: () => import('./orders/ShipmentsView.vue') },
+    // Second onglet de l'écran des commandes : les mêmes commandes, lues par
+    // opération commerciale. Une route plutôt qu'un onglet local, pour que la
+    // vue survive au rafraîchissement et s'ouvre dans un onglet du navigateur.
+    { path: 'orders/promo',                 name: 'admin.orders-promo',           meta: { permission: 'promotions.view' },      component: () => import('./orders/OrdersPromoView.vue') },
     { path: 'orders/:id',                   name: 'admin.order',                  meta: { permission: 'orders.view' },          component: () => import('./orders/OrderView.vue') },
     { path: 'promotions',                   name: 'admin.promotions',             meta: { permission: 'promotions.view' },      component: () => import('./promotions/PromotionsView.vue') },
+    // Le stock engagé dans une opération : lecture pour qui consulte les
+    // promotions, la saisie étant refusée par le serveur à qui ne peut pas
+    // les modifier. Décider ce qui part à la vente est le même arbitrage
+    // que fixer la remise.
+    { path: 'promotions/:id/stock',          name: 'admin.promo-stock',            meta: { permission: 'promotions.view' },      component: () => import('./promotions/PromoStockView.vue') },
     { path: 'coupons',                      name: 'admin.coupons',                meta: { permission: 'coupons.view' },         component: () => import('./coupons/CouponsView.vue') },
     { path: 'users',                        name: 'admin.users',                  meta: { permission: 'customers.view' },       component: () => import('./users/UsersView.vue') },
     { path: 'roles',                        name: 'admin.roles',                  meta: { permission: 'roles.view' },           component: () => import('./roles/RolesView.vue') },

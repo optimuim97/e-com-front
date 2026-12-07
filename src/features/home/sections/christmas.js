@@ -1,35 +1,36 @@
 /**
- * Le calendrier de l'opération de Noël, en un seul endroit.
+ * La saison de Noël : quand la boutique peut se mettre aux couleurs de la fête.
  *
- * La page d'accueil lit ces dates pour savoir s'il faut monter la section.
- * Les écrire aussi dans le composant, c'est la garantie qu'un jour l'un
- * affichera ce que l'autre croit terminé.
+ * Ce fichier ne décide PLUS des dates de la promotion. Il l'a fait, et c'était
+ * la faille : les dates commerciales vivaient ici, en dur, pendant que le
+ * catalogue n'avait aucune promotion en base. La page a annoncé « jusqu'à
+ * −35 % » à des clientes qui arrivaient sur des prix pleins.
  *
- * Rien ne s'affiche avant le 8 décembre. Une phase d'annonce — « J-8 avant la
- * grande promo » — avait été ajoutée d'après l'affiche de la campagne : elle a
- * été retirée, la boutique ne voulait rien montrer avant l'ouverture. Une
- * cliente qui lit « promo de Noël » une semaine à l'avance croit que c'est en
- * cours, et repart sans acheter en se disant qu'elle reviendra.
+ * Désormais :
+ *   · l'opération et ses dates vivent dans la table `promotions` — c'est elle
+ *     qui remise les prix, et la page d'accueil ne montre l'affiche que si
+ *     elle est en cours (`promo_campaign`) ;
+ *   · ce fichier ne dit plus qu'une chose, qui ne regarde pas le commerce :
+ *     à quelle période l'habillage de Noël a du sens. Une promotion lancée en
+ *     mars s'affiche, mais sans neige ni ruban.
+ *
+ * Donc : pour décaler ou prolonger la promo, rien à changer ici. C'est la
+ * date de fin de l'opération, en administration ou via `php artisan
+ * promo:noel --until=…`, qui commande.
  */
 
-/** Ouverture de l'opération. Rien n'est visible avant. */
-export const PROMO_FROM = new Date(2026, 11, 8)
+/** Premier jour où l'habillage de Noël est permis. */
+export const SEASON_FROM = new Date(2026, 11, 1)
+
+/** Dernier instant où il l'est. Après, une promotion reste visible sans neige. */
+export const SEASON_UNTIL = new Date(2026, 11, 31, 23, 59, 59)
 
 /**
- * Fin de l'opération.
- *
- * Elle n'a pas été arrêtée par la boutique. Une bannière sans fin du tout
- * resterait en place en février, donc la borne est posée à la fin décembre :
- * c'est ICI qu'on la repousse si la promotion se prolonge.
- */
-export const PROMO_UNTIL = new Date(2026, 11, 31, 23, 59, 59)
-
-/**
- * L'opération est-elle ouverte ?
+ * Sommes-nous dans la période où l'on peut décorer ?
  *
  * @param {Date} at
  * @returns {boolean}
  */
 export function christmasIsOn(at = new Date()) {
-  return at >= PROMO_FROM && at <= PROMO_UNTIL
+  return at >= SEASON_FROM && at <= SEASON_UNTIL
 }

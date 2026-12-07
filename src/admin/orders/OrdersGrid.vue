@@ -434,6 +434,10 @@ function parametresExternes() {
   if (f.exported !== '' && f.exported !== null && f.exported !== undefined) p.exported = f.exported
   if (f.search)                 p.search = f.search
   if (f.exclude?.length)        p.exclude = f.exclude
+  // L'opération commerciale : une colonne de la commande comme les autres,
+  // posée à sa création. Le tableau de bord de l'opération réutilise ainsi
+  // cette grille entière — tris, filtres de colonne et actions de lot.
+  if (f.promotion)              p.promotion = f.promotion
   return p
 }
 

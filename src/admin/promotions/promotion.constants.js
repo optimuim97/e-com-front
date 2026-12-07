@@ -24,3 +24,46 @@ export const DISCOUNT_TYPES = [
 export function typeLabel(value) {
   return TYPES.find((t) => t.value === value)?.label ?? value
 }
+
+/*
+ * L'état d'une opération, dit pareil partout.
+ *
+ * « En cours » n'est pas « active » : une opération peut être activée et
+ * programmée pour la semaine prochaine. Trois écrans posent la question — la
+ * liste des opérations, l'onglet des commandes de la promo, le tableau de bord
+ * — et deux réponses différentes suffiraient à faire apparaître dans l'onglet
+ * une opération que la liste annonce « Programmée ».
+ */
+
+/** L'opération est-elle ouverte à cet instant ? */
+export function isRunning(promo) {
+  if (!promo?.is_active) return false
+  const now = Date.now()
+  if (promo.starts_at && new Date(promo.starts_at).getTime() > now) return false
+  if (promo.ends_at   && new Date(promo.ends_at).getTime()   < now) return false
+  return true
+}
+
+/** Période lisible : « 07/12/2026 → 15/12/2026 », « dès le … », « sans limite ». */
+export function periodLabel(promo) {
+  const d = (v) => v ? new Date(v).toLocaleDateString('fr-FR') : null
+  const from = d(promo?.starts_at)
+  const to   = d(promo?.ends_at)
+  if (from && to) return `${from} → ${to}`
+  if (from)       return `dès le ${from}`
+  if (to)         return `jusqu'au ${to}`
+  return 'sans limite'
+}
+
+export function stateLabel(promo) {
+  if (!promo?.is_active) return 'Désactivée'
+  if (isRunning(promo)) return 'En cours'
+  if (promo.starts_at && new Date(promo.starts_at) > new Date()) return 'Programmée'
+  return 'Terminée'
+}
+
+export function stateClass(promo) {
+  if (isRunning(promo)) return 'badge badge-success'
+  if (!promo?.is_active) return 'badge badge-muted'
+  return 'badge badge-warning'
+}

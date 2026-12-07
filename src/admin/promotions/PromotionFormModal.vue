@@ -200,7 +200,47 @@
         </div>
         <p class="hint">
           Les promotions ne se cumulent pas : si plusieurs s'appliquent au même article,
-          celle de plus haute priorité l'emporte.
+          celle de plus haute priorité l'emporte. La priorité décide du prix, jamais
+          du plafond de vente : sur le stock, c'est l'engagement le plus serré qui
+          s'applique.
+        </p>
+
+        <!-- Cadence d'extraction -->
+        <div class="field">
+          <label>Extraction toutes les… commandes</label>
+          <div class="cadence">
+            <input
+              v-model.number="form.export_every_orders"
+              type="number"
+              min="10"
+              step="10"
+              class="input"
+              placeholder="Aucune — garder l'envoi de 21 h"
+            />
+            <button
+              v-if="form.export_every_orders !== CADENCE_PROPOSEE"
+              type="button"
+              class="btn btn-xs btn-outline"
+              @click="form.export_every_orders = CADENCE_PROPOSEE"
+            >
+              {{ CADENCE_PROPOSEE }}
+            </button>
+            <button
+              v-if="form.export_every_orders"
+              type="button"
+              class="btn btn-xs btn-ghost"
+              @click="form.export_every_orders = null"
+            >
+              Retirer
+            </button>
+          </div>
+        </div>
+        <p class="hint">
+          Pendant l'opération, l'extraction a lieu à chaque palier de commandes
+          reçues au lieu de 21 h — c'est un remplacement, pas un ajout : l'envoi
+          du soir se met en sommeil le temps de l'opération. Laissez vide pour
+          garder le passage de 21 h. Les jours de passage des transporteurs ne
+          changent pas.
         </p>
 
         <label class="switch">
@@ -245,9 +285,16 @@ const form = reactive({
   starts_at: "",
   ends_at: "",
   priority: 0,
+  // Nul = aucune extraction au compteur, l'envoi de 21 h garde la main. On ne
+  // pré-remplit pas : remplir cette case couperait l'envoi du soir sur toute
+  // opération créée sans y penser. Le bouton à côté propose la valeur usuelle.
+  export_every_orders: null,
   is_active: true,
   products: [],
 });
+
+/** Cadence usuelle, proposée d'un clic. */
+const CADENCE_PROPOSEE = 300;
 
 const defaultBadge = computed(() =>
   form.discount_type === "percent" ? `−${form.value || 0} %` : "Promotion"
@@ -362,6 +409,9 @@ async function save() {
       starts_at: form.starts_at || null,
       ends_at: form.ends_at || null,
       priority: form.priority || 0,
+      // Zéro et chaîne vide valent « aucune cadence » : le serveur refuse en
+      // dessous de dix, et un champ vidé doit rendre la main à l'envoi de 21 h.
+      export_every_orders: form.export_every_orders || null,
       is_active: form.is_active,
       // Chaque article part avec sa remise dérogatoire éventuelle.
       products:
@@ -522,6 +572,13 @@ async function save() {
   font-size: 0.75rem !important;
   max-width: 110px;
 }
+
+.cadence {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cadence .input { flex: 1; }
 
 .hint {
   font-size: 0.75rem;
