@@ -471,6 +471,26 @@
             </div>
 
             <!--
+              La taille du lot. Elle ne refuse rien : au-delà, les commandes
+              passent au passage suivant, les plus anciennes d'abord.
+            -->
+            <div class="field">
+              <label class="label">Commandes par extraction</label>
+              <input
+                v-model.number="form.extraction_batch_size"
+                type="number" min="10" max="5000" step="10" class="input input--sm"
+                placeholder="500"
+              />
+              <p class="hint">
+                Combien de commandes au maximum par passage. Rien n'est refusé
+                au-delà : le reste part à l'extraction suivante, les plus
+                anciennes en tête. Vide = 500. Choisissez ce que la préparation
+                sait traiter en une soirée — une feuille de deux mille colis
+                n'est pointée par personne.
+              </p>
+            </div>
+
+            <!--
               Le délai entre l'extraction du soir et la sortie des colis. Il
               décale TOUTES les dates annoncées aux clientes : c'est le point
               de départ du calcul, les transports ci-dessous s'y ajoutent.
@@ -1399,6 +1419,9 @@ const form = ref({
   // Destinataires des feuilles d'extraction du soir (séparés par des virgules).
   shipment_sheet_recipients: "",
   shipment_totals_recipients: "",
+  // Taille du lot d'extraction. Vide = le défaut du serveur (500), montré en
+  // repère dans le champ.
+  extraction_batch_size: null,
   delivery_ship_after_extraction_days: null,
   // Transit times (days) behind the customer delivery date. Empty = the
   // server default shown as placeholder.
