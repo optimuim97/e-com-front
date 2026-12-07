@@ -14,7 +14,7 @@
       </header>
 
       <!-- Récap commande -->
-      <div class="modal__section">
+      <div class="modal__section" data-etape="recap">
         <div class="recap-grid">
           <div>
             <span class="recap-label">Client</span>
@@ -55,6 +55,7 @@
       -->
       <div
         v-if="feeEditable"
+        data-etape="frais"
         class="modal__section fee-section"
         :class="{ 'fee-section--blocking': feePending }"
       >
@@ -102,7 +103,7 @@
         sur une annulation. Ici on ne fait que demander confirmation avant les
         gestes qui ne se défont pas simplement.
       -->
-      <div class="modal__section">
+      <div class="modal__section" data-etape="statut">
         <h4>Statut de la commande</h4>
         <div class="action-row">
           <select v-model="nextStatus" class="input status-select" :disabled="busy === 'status'">
@@ -123,7 +124,7 @@
       </div>
 
       <!-- Action paiement -->
-      <div class="modal__section" v-if="!order.paid_at">
+      <div class="modal__section" data-etape="paiement" v-if="!order.paid_at">
         <h4>1. Paiement</h4>
         <div class="action-row">
           <button
@@ -226,7 +227,7 @@
       </div>
 
       <!-- Action tracking -->
-      <div class="modal__section">
+      <div class="modal__section" data-etape="suivi">
         <h4>2. Numéro de suivi & envoi client</h4>
         <div class="action-row">
           <input
@@ -259,7 +260,7 @@
       </div>
 
       <!-- Notification de la cliente -->
-      <div class="modal__section">
+      <div class="modal__section" data-etape="notification">
         <h4>3. Notifier la cliente</h4>
         <div class="action-row">
           <!--
@@ -357,7 +358,15 @@
           Voir détails complets →
         </RouterLink>
         <p v-if="error" class="form-error">{{ error }}</p>
-        <p v-if="success" class="form-success">{{ success }}</p>
+        <!--
+          La confirmation est à côté du bouton qui vient d'être pressé, pas en
+          haut de l'écran : c'est là que le regard est resté. Elle arrive en
+          dépassant un peu, ce qui suffit à l'attirer sans clignoter.
+        -->
+        <p v-if="success" class="form-success" role="status" aria-live="polite">
+          <span class="form-success__coche" aria-hidden="true">✓</span>
+          {{ success }}
+        </p>
       </footer>
     </div>
   </component>
@@ -393,7 +402,12 @@ const merchantLink  = ref(null);
 // qui applique la même règle que ses garde-fous. On en garde une copie locale
 // pour que le panneau se débloque dès l'enregistrement, sans attendre que le
 // parent recharge sa liste.
-const feeEditable = computed(() => !!props.order.shipping_fee_editable);
+// Frais à saisir : destination à frais négociés, ou zone non résolue. Sans ce
+// second cas, une commande dont l'adresse ne tombe dans aucune zone n'avait
+// aucun endroit où être chiffrée depuis la liste.
+const feeEditable = computed(
+  () => !!props.order.shipping_fee_editable || !props.order.shipping_zone,
+);
 const feePending  = ref(!!props.order.shipping_fee_pending);
 const fee         = ref(Number(props.order.shipping_cost) || '');
 
@@ -1066,6 +1080,38 @@ function paymentLabel(p) { return PAYMENT_LABELS[p] ?? p ?? '—'; }
   align-items: flex-start;
 }
 .form-error   { color: #ef4444; font-size: 0.8125rem; }
-.form-success { color: #15803d; font-size: 0.8125rem; }
+.form-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 13px;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-full);
+  background: #ecfdf5;
+  color: #15803d;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  animation: form-success-pose 0.46s cubic-bezier(0.34, 1.46, 0.64, 1);
+}
+.form-success__coche {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #10b981;
+  color: #fff;
+  font-size: 0.625rem;
+}
+@keyframes form-success-pose {
+  from { opacity: 0; transform: scale(0.82); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-success { animation: none; }
+}
 .btn-xs { padding: 4px 8px !important; font-size: 0.6875rem !important; }
 </style>
