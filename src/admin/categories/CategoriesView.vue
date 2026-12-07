@@ -17,9 +17,62 @@
       <h2 class="form-inline__title">
         {{ editingId ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}
       </h2>
-      <form @submit.prevent="saveCategory" class="form-inline__row">
-        <input v-model="formName" type="text" class="input" required placeholder="Nom de la catégorie" />
-        <input v-model="formSlug" type="text" class="input" placeholder="slug-auto (optionnel)" />
+      <form @submit.prevent="saveCategory">
+        <div class="form-inline__row">
+          <input v-model="formName" type="text" class="input" required placeholder="Nom de la catégorie" />
+          <!--
+            Le slug se déduit du nom, côté serveur. Le champ était saisissable
+            et ce qu'on y tapait était ignoré sans un mot : il montre
+            maintenant ce qui sera réellement enregistré.
+          -->
+          <input
+            v-model="formSlug"
+            type="text"
+            class="input"
+            readonly
+            tabindex="-1"
+            title="Déduit du nom"
+            placeholder="slug-auto"
+          />
+        </div>
+
+        <!--
+          La photo de la catégorie.
+
+          Elle est reprise telle quelle par la section « Catégories » de
+          l'accueil. Sans elle, la vitrine devine une photo à partir de mots
+          du nom — « Anilia Care / Gamme enfant » n'en trouve aucun et sort
+          un dégradé. Format carré de préférence : la vitrine recadre en 1/1.
+        -->
+        <div class="cat-photo">
+          <div class="cat-photo__apercu">
+            <img v-if="apercu" :src="apercu" alt="" />
+            <span v-else class="cat-photo__vide" aria-hidden="true">🌸</span>
+          </div>
+
+          <div class="cat-photo__champs">
+            <label class="cat-photo__label">
+              Photo de la catégorie
+              <input
+                ref="champFichier"
+                type="file"
+                accept="image/*"
+                class="cat-photo__input"
+                @change="choisirPhoto"
+              />
+            </label>
+            <p class="cat-photo__aide">
+              Carrée de préférence, 4 Mo au plus. Elle s'affiche sur l'accueil.
+            </p>
+            <button
+              v-if="apercu"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              @click="retirerPhoto"
+            >Retirer la photo</button>
+          </div>
+        </div>
+
         <div class="form-inline__actions">
           <button type="submit" :disabled="saving" class="btn btn-primary">
             {{ saving ? '…' : (editingId ? 'Mettre à jour' : 'Créer') }}
@@ -46,6 +99,7 @@
       <table class="admin-table">
         <thead>
           <tr>
+            <th>Photo</th>
             <th>Nom</th>
             <th>Slug</th>
             <th>Produits</th>
@@ -54,6 +108,13 @@
         </thead>
         <tbody>
           <tr v-for="cat in categories" :key="cat.id">
+            <td>
+              <!-- La vignette dit d'un coup d'œil laquelle attend sa photo. -->
+              <div class="cat-vignette">
+                <img v-if="cat.image" :src="cat.image" :alt="cat.name" loading="lazy" />
+                <span v-else class="cat-vignette__vide" title="Aucune photo">—</span>
+              </div>
+            </td>
             <td class="admin-table__client">{{ cat.name }}</td>
             <td class="admin-table__mono">{{ cat.slug }}</td>
             <td>{{ cat.products_count ?? 0 }}</td>
@@ -73,7 +134,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import api from '@/api'
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/vue/24/outline'
 
@@ -86,10 +147,76 @@ const formSlug = ref('')
 const formError = ref('')
 const saving = ref(false)
 
-watch(formName, (val) => {
-  if (!editingId.value) {
-    formSlug.value = val.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
+/**
+ * La photo : trois états à distinguer.
+ *
+ *  · `fichier`      — un nouveau fichier choisi, à envoyer ;
+ *  · `apercu`       — ce qu'on voit, nouveau fichier ou photo déjà en base ;
+ *  · `photoRetiree` — l'admin a cliqué « Retirer » sans en choisir d'autre.
+ *
+ * Le troisième ne se déduit pas des deux autres : un formulaire sans fichier
+ * veut dire « ne touche pas à la photo » dans le cas courant, et « enlève-la »
+ * seulement si on l'a demandé. Le serveur attend donc un drapeau explicite.
+ */
+const champFichier = ref(null)
+const fichier      = ref(null)
+const apercu       = ref(null)
+const photoRetiree = ref(false)
+/** L'URL créée pour l'aperçu, à révoquer pour ne pas fuir de mémoire. */
+let urlApercu = null
+
+function oublierApercu() {
+  if (urlApercu) {
+    URL.revokeObjectURL(urlApercu)
+    urlApercu = null
   }
+}
+
+function choisirPhoto(evenement) {
+  const choisi = evenement.target.files?.[0]
+  if (!choisi) return
+
+  oublierApercu()
+  fichier.value = choisi
+  urlApercu = URL.createObjectURL(choisi)
+  apercu.value = urlApercu
+  photoRetiree.value = false
+}
+
+function retirerPhoto() {
+  oublierApercu()
+  fichier.value = null
+  apercu.value = null
+  photoRetiree.value = true
+  if (champFichier.value) champFichier.value.value = ''
+}
+
+function reinitialiserPhoto(urlExistante = null) {
+  oublierApercu()
+  fichier.value = null
+  apercu.value = urlExistante
+  photoRetiree.value = false
+  if (champFichier.value) champFichier.value.value = ''
+}
+
+onBeforeUnmount(oublierApercu)
+
+/*
+  Aperçu du slug, calculé comme le serveur le calcule.
+
+  Les accents étaient simplement supprimés — « Soin des Lèvres » donnait
+  `soin-des-lvres` à l'écran alors que le serveur enregistrait
+  `soin-des-levres`. Ils sont maintenant dépliés (`è` → `e` + accent) puis
+  l'accent est retiré, ce que fait `Str::slug`.
+*/
+watch(formName, (valeur) => {
+  formSlug.value = (valeur ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 })
 
 function openCreate() {
@@ -97,6 +224,7 @@ function openCreate() {
   formName.value = ''
   formSlug.value = ''
   formError.value = ''
+  reinitialiserPhoto()
   showForm.value = true
 }
 
@@ -105,6 +233,7 @@ function openEdit(cat) {
   formName.value = cat.name
   formSlug.value = cat.slug
   formError.value = ''
+  reinitialiserPhoto(cat.image ?? null)
   showForm.value = true
 }
 
@@ -123,18 +252,34 @@ async function fetchCategories() {
   }
 }
 
+/**
+ * Enregistre la catégorie.
+ *
+ * Un fichier ne passe pas en JSON : dès qu'il y en a un, tout part en
+ * `FormData`. Et comme un navigateur n'envoie pas de fichier en PUT, la
+ * modification passe par un POST que Laravel relit en PUT grâce à
+ * `_method` — c'est la convention déjà suivie par les gammes.
+ */
 async function saveCategory() {
   saving.value = true
   formError.value = ''
+
   try {
-    const payload = { name: formName.value, slug: formSlug.value || undefined }
+    const corps = new FormData()
+    corps.append('name', formName.value)
+    if (fichier.value) corps.append('image', fichier.value)
+    if (photoRetiree.value) corps.append('remove_image', '1')
+
     if (editingId.value) {
-      await api.patch(`/admin/categories/${editingId.value}`, payload)
+      corps.append('_method', 'PUT')
+      await api.post(`/admin/categories/${editingId.value}`, corps)
     } else {
-      await api.post('/admin/categories', payload)
+      await api.post('/admin/categories', corps)
     }
+
     showForm.value = false
     editingId.value = null
+    reinitialiserPhoto()
     await fetchCategories()
   } catch (e) {
     formError.value = e.response?.data?.message ?? 'Erreur.'
@@ -179,6 +324,55 @@ onMounted(fetchCategories)
 }
 .form-inline__row .input { flex: 1; min-width: 200px; }
 .form-inline__actions { display: flex; gap: var(--space-2); }
+
+/* ── Photo de la catégorie ── */
+.cat-photo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.cat-photo__apercu {
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--rose-200);
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cat-photo__apercu img { width: 100%; height: 100%; object-fit: cover; }
+.cat-photo__vide { font-size: 1.5rem; opacity: 0.4; }
+.cat-photo__champs { display: flex; flex-direction: column; gap: 6px; }
+.cat-photo__label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+.cat-photo__input { font-size: 0.8125rem; }
+.cat-photo__aide { margin: 0; font-size: 0.75rem; color: var(--gray-500); }
+
+.form-inline__actions { margin-top: var(--space-4); }
+
+/* ── Vignette dans le tableau ── */
+.cat-vignette {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--cream-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cat-vignette img { width: 100%; height: 100%; object-fit: cover; }
+.cat-vignette__vide { color: var(--gray-400); font-size: 0.875rem; }
 
 /* ── Table modifiers ── */
 .admin-table__client { font-weight: 500; color: var(--gray-800); }
