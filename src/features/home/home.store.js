@@ -9,13 +9,17 @@ export const useHomeStore = defineStore('home', () => {
   const categories  = ref([])
   const featured    = ref([])
   const homeStats   = ref({})
+  // Les gammes vivent ici et non dans leur seule section : le chiffre « N
+  // gammes de soins » de « Notre histoire » en a besoin aussi, et deux appels
+  // au même endpoint sur une même page, c'est un de trop.
+  const productLines = ref([])
 
   const loadingCats     = ref(false)
   const loadingProducts = ref(false)
   const loadingStats    = ref(false)
 
   // Timestamps du dernier fetch
-  const _fetchedAt = ref({ categories: 0, featured: 0, homeStats: 0 })
+  const _fetchedAt = ref({ categories: 0, featured: 0, homeStats: 0, productLines: 0 })
 
   // ── TTL check ──────────────────────────────────────────────────────────
   const isStale = (key) => Date.now() - _fetchedAt.value[key] > TTL_MS
@@ -32,6 +36,17 @@ export const useHomeStore = defineStore('home', () => {
       // garde les données existantes si erreur réseau
     } finally {
       loadingCats.value = false
+    }
+  }
+
+  async function fetchProductLines(force = false) {
+    if (!force && !isStale('productLines') && productLines.value.length) return
+    try {
+      const res = await api.get('/product-lines')
+      productLines.value = res.data.data ?? res.data ?? []
+      _fetchedAt.value.productLines = Date.now()
+    } catch {
+      // garde les données existantes si erreur réseau
     }
   }
 
@@ -69,12 +84,13 @@ export const useHomeStore = defineStore('home', () => {
       fetchCategories(force),
       fetchFeatured(force),
       fetchStats(force),
+      fetchProductLines(force),
     ])
   }
 
   return {
-    categories, featured, homeStats,
+    categories, featured, homeStats, productLines,
     loadingCats, loadingProducts, loadingStats,
-    fetchAll, fetchCategories, fetchFeatured, fetchStats,
+    fetchAll, fetchCategories, fetchFeatured, fetchStats, fetchProductLines,
   }
 })

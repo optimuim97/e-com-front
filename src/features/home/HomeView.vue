@@ -20,15 +20,28 @@
          une promotion sur la maladie. -->
     <PinkOctoberSection v-if="isPinkOctober" />
 
-    <!-- 1b bis. Noël — rien avant le 8 décembre.
-         Les dates vivent dans sections/christmas.js, pas ici. -->
-    <ChristmasPromoSection v-if="christmasOn" />
+    <!-- 1b bis. Noël — l'affiche de l'opération en cours, habillée pour la
+         fête. Deux conditions, et deux seulement :
+
+           · une promotion tourne vraiment en base (ses dates à elle) ;
+           · on est dans la saison où la neige a du sens (christmas.js).
+
+         Le taux affiché est celui que le catalogue applique. Sans opération,
+         pas d'affiche : une « grande promo de Noël » qui mène à des prix
+         pleins coûte plus cher qu'une page sans bannière. -->
+    <ChristmasPromoSection
+      v-if="christmasOn && homeStats.promo_campaign"
+      :campaign="homeStats.promo_campaign"
+    />
 
     <!-- 1c. Opération en cours — juste sous l'accroche, le créneau standard
          d'une campagne : visible sans repousser la marque. Rien ne s'affiche
-         hors période de promotion. -->
+         hors période de promotion.
+
+         Pendant Noël, c'est l'affiche ci-dessus qui porte la même campagne :
+         deux bandeaux à la suite répéteraient le même taux et le même bouton. -->
     <PromoBannerSection
-      v-if="homeStats.promo_campaign"
+      v-if="homeStats.promo_campaign && !christmasOn"
       :campaign="homeStats.promo_campaign"
     />
 
@@ -63,7 +76,10 @@
     <!-- 7. Stories blog — nouveautés / conseils beauté -->
     <BlogStoriesSection />
 
-    <!-- 8. Notre histoire — connexion émotionnelle à la marque -->
+    <!-- 8. Gammes de soins — ouverture vers les rituels complets -->
+    <ProductLinesSection />
+
+    <!-- 9. Notre histoire — connexion émotionnelle à la marque -->
     <AboutSection
       :shopName="settings.shopName"
       :tagline="settings.shopTagline || FALLBACK_TAGLINE"
@@ -71,73 +87,71 @@
       :stats="dynamicStats"
     />
 
-    <!-- 9. Galerie « Nos égéries » -->
+    <!-- 10. Galerie « Nos égéries » -->
     <GallerySection />
 
-    <!-- 9b. Gammes de soins — ouverture vers les rituels complets -->
-    <ProductLinesSection />
-
-    <!-- 10. Avis clients — dernière preuve sociale avant le footer -->
+    <!-- 11. Avis clients — dernière preuve sociale avant le footer -->
     <TestimonialsSection :items="testimonials" />
 
-    <!-- 11. Teasers : Histoire / Club / Blog — invitation à poursuivre -->
+    <!-- 12. Teasers : Histoire / Club / Blog — invitation à poursuivre -->
     <ExploreSection />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useI18n } from 'vue-i18n'
-import { useCartStore }     from '@/features/cart/cart.store'
-import { useSettingsStore } from '@/stores/settings'
-import { useHomeStore }     from '@/features/home/home.store'
+import { computed, onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
+import { useCartStore } from "@/features/cart/cart.store";
+import { useSettingsStore } from "@/stores/settings";
+import { useHomeStore } from "@/features/home/home.store";
 
-import HeroSection          from '@/features/home/sections/HeroSection.vue'
-import GallerySection       from '@/features/home/sections/GallerySection.vue'
-import BenefitsSection      from '@/features/home/sections/BenefitsSection.vue'
-import CategoriesSection    from '@/features/home/sections/CategoriesSection.vue'
-import ProductLinesSection  from '@/features/home/sections/ProductLinesSection.vue'
-import BestSellersSection   from '@/features/home/sections/BestSellersSection.vue'
-import NewCollectionSection from '@/features/home/sections/NewCollectionSection.vue'
-import FlashSaleSection     from '@/features/home/sections/FlashSaleSection.vue'
-import PromoBannerSection   from '@/features/home/sections/PromoBannerSection.vue'
-import PinkOctoberSection   from '@/features/home/sections/PinkOctoberSection.vue'
-import ChristmasPromoSection from '@/features/home/sections/ChristmasPromoSection.vue'
-import { christmasIsOn }    from '@/features/home/sections/christmas.js'
-import AboutSection         from '@/features/home/sections/AboutSection.vue'
-import ExploreSection       from '@/features/home/sections/ExploreSection.vue'
-import TestimonialsSection  from '@/features/home/sections/TestimonialsSection.vue'
-import BlogStoriesSection   from '@/features/home/sections/BlogStoriesSection.vue'
-import { useSeo, organizationJsonLd, webSiteJsonLd } from '@/composables/useSeo'
+import HeroSection from "@/features/home/sections/HeroSection.vue";
+import GallerySection from "@/features/home/sections/GallerySection.vue";
+import BenefitsSection from "@/features/home/sections/BenefitsSection.vue";
+import CategoriesSection from "@/features/home/sections/CategoriesSection.vue";
+import ProductLinesSection from "@/features/home/sections/ProductLinesSection.vue";
+import BestSellersSection from "@/features/home/sections/BestSellersSection.vue";
+import NewCollectionSection from "@/features/home/sections/NewCollectionSection.vue";
+import FlashSaleSection from "@/features/home/sections/FlashSaleSection.vue";
+import PromoBannerSection from "@/features/home/sections/PromoBannerSection.vue";
+import PinkOctoberSection from "@/features/home/sections/PinkOctoberSection.vue";
+import ChristmasPromoSection from "@/features/home/sections/ChristmasPromoSection.vue";
+import { christmasIsOn } from "@/features/home/sections/christmas.js";
+import AboutSection from "@/features/home/sections/AboutSection.vue";
+import ExploreSection from "@/features/home/sections/ExploreSection.vue";
+import TestimonialsSection from "@/features/home/sections/TestimonialsSection.vue";
+import BlogStoriesSection from "@/features/home/sections/BlogStoriesSection.vue";
+import { useSeo, organizationJsonLd, webSiteJsonLd } from "@/composables/useSeo";
 
 /* ── Stores ─────────────────────────────────────────────────────────────── */
-const { t }     = useI18n()
-const cartStore = useCartStore()
-const settings  = useSettingsStore()
-const homeStore = useHomeStore()
+const { t } = useI18n();
+const cartStore = useCartStore();
+const settings = useSettingsStore();
+const homeStore = useHomeStore();
 
 /* ── storeToRefs : déstructuration réactive (conserve la réactivité) ──── */
 const {
   categories,
   featured,
   homeStats,
+  productLines,
   loadingCats,
   loadingProducts,
-} = storeToRefs(homeStore)
+} = storeToRefs(homeStore);
 
-const FALLBACK_TAGLINE = computed(() => t('about.defaultTagline'))
+const FALLBACK_TAGLINE = computed(() => t("about.defaultTagline"));
 
 /* ── SEO ────────────────────────────────────────────────────────────────────
    La page d'accueil porte les blocs Store et WebSite : ce sont eux que Google
    rattache au domaine (encart marque, barre de recherche dans les résultats). */
 useSeo(() => ({
   title: settings.homeHeroTitle
-    ? `${settings.shopName || 'Rosa Beauty Facial Care'} — ${settings.homeHeroTitle}`
-    : t('home.seoTitle'),
-  description: settings.shopTagline || t('home.seoDescription'),
-  canonical: '/',
-  image: '/rosa-beauty-facial-care.jpg',
+    ? `${settings.shopName || "Rosa Beauty Facial Care"} — ${settings.homeHeroTitle}`
+    : t("home.seoTitle"),
+  description: settings.shopTagline || t("home.seoDescription"),
+  canonical: "/",
+  image: "/rosa-beauty-facial-care.jpg",
   jsonLd: [
     organizationJsonLd({
       shop_name: settings.shopName,
@@ -148,28 +162,50 @@ useSeo(() => ({
     }),
     webSiteJsonLd(),
   ],
-}))
+}));
 
 /* ── Chargement : ne refetch que si le TTL de 5 min est dépassé ─────────── */
-onMounted(() => homeStore.fetchAll())
+onMounted(() => homeStore.fetchAll());
 
 /* ── Produit hero : best-seller en priorité, sinon premier featured ──────── */
-const heroProduct  = computed(() => homeStats.value.best_seller ?? featured.value[0] ?? null)
-const flashProduct = computed(() => homeStats.value.flash_sales?.[0] ?? null)
+const heroProduct = computed(
+  () => homeStats.value.best_seller ?? featured.value[0] ?? null
+);
+const flashProduct = computed(() => homeStats.value.flash_sales?.[0] ?? null);
 
 /* ── Témoignages ─────────────────────────────────────────────────────────── */
 const FALLBACK_TESTIMONIALS = computed(() => [
-  { name: 'Aminata K.',   location: 'Abidjan', quote: t('testimonials.fallback1'), rating: 5 },
-  { name: 'Fatoumata D.', location: 'Abidjan', quote: t('testimonials.fallback2'), rating: 5 },
-  { name: 'Nathalie B.',  location: 'Bouaké',  quote: t('testimonials.fallback3'), rating: 5 },
-])
+  {
+    name: "Aminata K.",
+    location: "Abidjan",
+    quote: t("testimonials.fallback1"),
+    rating: 5,
+  },
+  {
+    name: "Fatoumata D.",
+    location: "Abidjan",
+    quote: t("testimonials.fallback2"),
+    rating: 5,
+  },
+  {
+    name: "Nathalie B.",
+    location: "Bouaké",
+    quote: t("testimonials.fallback3"),
+    rating: 5,
+  },
+]);
 const testimonials = computed(() =>
-  homeStats.value.testimonials?.length ? homeStats.value.testimonials : FALLBACK_TESTIMONIALS.value
-)
+  homeStats.value.testimonials?.length
+    ? homeStats.value.testimonials
+    : FALLBACK_TESTIMONIALS.value
+);
 
 /* ── Panier ─────────────────────────────────────────────────────────────── */
-function addToCart(product) {
-  cartStore.add(product.id ?? product, 1, null, { snapshot: product })
+function addToCart(product, { silencieux = false } = {}) {
+  cartStore.add(product.id ?? product, 1, null, {
+    snapshot: product,
+    silent: silencieux,
+  });
 }
 
 /* ── Bénéfices ───────────────────────────────────────────────────────────── */
@@ -183,82 +219,82 @@ function addToCart(product) {
  *
  * `getMonth()` compte à partir de zéro : 9 est bien octobre.
  */
-const isPinkOctober = computed(() => new Date().getMonth() === 9)
+const isPinkOctober = computed(() => new Date().getMonth() === 9);
 
 /* Hors période, la section ne se monte pas du tout — elle ne décide pas
    elle-même de se cacher, sinon son fond occuperait la page pour rien. */
-const christmasOn = computed(() => christmasIsOn())
+const christmasOn = computed(() => christmasIsOn());
 
 const benefits = computed(() => [
   {
     icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
-    title: t('benefits.naturalFormulas'),
-    desc:  t('benefits.naturalDesc'),
+    title: t("benefits.naturalFormulas"),
+    desc: t("benefits.naturalDesc"),
   },
   {
     icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
-    title: t('benefits.pureRose'),
-    desc:  t('benefits.pureRoseDesc'),
+    title: t("benefits.pureRose"),
+    desc: t("benefits.pureRoseDesc"),
   },
   {
     icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`,
-    title: t('benefits.visibleResults'),
-    desc:  t('benefits.visibleResultsDesc'),
+    title: t("benefits.visibleResults"),
+    desc: t("benefits.visibleResultsDesc"),
   },
   {
     icon: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`,
-    title: t('benefits.deliveryTitle', { delay: settings.shippingDelay }),
+    title: t("benefits.deliveryTitle", { delay: settings.shippingDelay }),
     // Pas de promesse de livraison gratuite (aucune n'existe réellement → risque de litige)
-    desc:  t('benefits.deliveryDesc'),
+    desc: t("benefits.deliveryDesc"),
   },
-])
+]);
 
 const promises = computed(() => [
-  t('about.promises.ingredients'),
-  t('about.promises.dermatological'),
-  t('about.promises.cruelfree'),
-  t('about.promises.madeInCI'),
-])
+  t("about.promises.ingredients"),
+  t("about.promises.dermatological"),
+  t("about.promises.cruelfree"),
+  t("about.promises.madeInCI"),
+]);
 
 /* ── Stats dynamiques ────────────────────────────────────────────────────── */
 /*
- * Les chiffres de la section « Notre histoire ».
+ * Les quatre chiffres de la section « Notre histoire », dans l'ordre d'avant.
  *
- * Deux viennent de la base, deux sont des affirmations de la marque — et la
- * distinction est faite ici, en clair, pour qu'on sache lesquels bougent tout
- * seuls et lesquels engagent la boutique.
+ * Deux sortent de la base, deux sont des affirmations de la marque. La
+ * distinction est écrite ici en clair : on doit savoir lesquels bougent tout
+ * seuls, et lesquels engagent la boutique si on les change.
  */
 const dynamicStats = computed(() => [
   {
-    // RÉEL : moyenne des avis publiés, calculée côté serveur.
-    value: homeStats.value.rating_avg
-      ? `${String(homeStats.value.rating_avg).replace('.', ',')}/5`
-      : '—',
-    label: t('about.rating'),
-    note:  homeStats.value.reviews_count
-      ? t('about.ratingNote', { count: homeStats.value.reviews_count }, homeStats.value.reviews_count)
-      : '',
+    /*
+     * AFFIRMATION, pas une mesure. `clients_count` ne compte que les comptes
+     * ouverts sur le site — une poignée — et non les clientes servies au
+     * comptoir et sur WhatsApp : l'afficher donnait « 11+ », en contradiction
+     * avec la page À propos. Ce chiffre est celui que la boutique avance ;
+     * il se décide là-bas, pas ici.
+     */
+    value: "5 000+",
+    label: t("about.satisfiedClients"),
   },
+  /* AFFIRMATION : la promesse de formulation de la marque. */
+  { value: "100%", label: t("about.naturalPure") },
   {
-    // RÉEL : nombre de catégories actives servies par l'API.
-    value: categories.value.length || '—',
-    label: t('about.careRanges'),
-    note:  t('about.careRangesNote'),
+    /*
+     * RÉEL : les gammes publiées, et non les catégories.
+     *
+     * « Gammes de soins » se lisait sur `categories.length`, qui compte les
+     * rayons de la boutique — deux choses différentes, et un `|| 5` en secours
+     * qui affirmait cinq gammes quand l'API n'avait rien répondu. Un tiret
+     * tant que la donnée n'est pas là : mieux vaut un blanc qu'un chiffre
+     * inventé.
+     */
+    value: productLines.value.length || "—",
+    label: t("about.careRanges"),
   },
   {
     // RÉEL : le réglage d'administration, le même qui sert au tunnel.
     value: settings.shippingDelay,
-    label: t('about.deliveryDelay'),
-    note:  t('about.deliveryDelayNote'),
+    label: t("about.deliveryDelay"),
   },
-  {
-    // AFFIRMATION, pas une mesure : `clients_count` ne compte que les comptes
-    // créés sur le site — une poignée — et non les clientes servies au
-    // comptoir et sur WhatsApp. Ce chiffre est celui que la boutique avance
-    // sur sa page À propos ; le changer se décide là-bas, pas ici.
-    value: '5 000+',
-    label: t('about.satisfiedClients'),
-    note:  t('about.satisfiedClientsNote'),
-  },
-])
+]);
 </script>

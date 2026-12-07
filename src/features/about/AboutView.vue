@@ -29,7 +29,13 @@
           </RouterLink>
         </div>
         <div class="ap-hero__img-wrap">
-          <img src="/image_site/DSC_7629.jpeg" :alt="$t('aboutPage.founderImgAlt')" class="ap-hero__img" />
+          <img
+            src="/image_site/DSC_7629.jpeg"
+            :alt="$t('aboutPage.founderImgAlt')"
+            class="ap-hero__img"
+            fetchpriority="high"
+            decoding="async"
+          />
           <div class="ap-hero__img-deco"></div>
         </div>
       </div>
@@ -71,7 +77,7 @@
 
     <!-- ── Stats ── -->
     <section class="ap-stats">
-      <div class="container ap-stats__grid">
+      <div class="container ap-stats__grid" v-apparait.enfants>
         <div v-for="s in stats" :key="s.label" class="ap-stat">
           <div class="ap-stat__value">{{ s.value }}</div>
           <div class="ap-stat__label">{{ s.label }}</div>
@@ -88,7 +94,7 @@
           <p class="ap-rose__desc">
             {{ $t('aboutPage.roseDesc') }}
           </p>
-          <div class="ap-rose__benefits">
+          <div class="ap-rose__benefits" v-apparait.enfants>
             <div class="ap-rose__benefit">
               <div class="ap-rose__benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
               <div>
@@ -112,8 +118,14 @@
             </div>
           </div>
         </div>
-        <div class="ap-rose__img-wrap">
-          <img src="/image_site/FLS_8032.jpeg" :alt="$t('aboutPage.roseImgAlt')" class="ap-rose__img" />
+        <div class="ap-rose__img-wrap" v-apparait.masque>
+          <img
+            src="/image_site/FLS_8032.jpeg"
+            :alt="$t('aboutPage.roseImgAlt')"
+            class="ap-rose__img rb-liseret"
+            loading="lazy"
+            decoding="async"
+          />
           <div class="ap-rose__img-badge">{{ $t('hero.naturalSub') }}</div>
         </div>
       </div>
@@ -123,9 +135,21 @@
     <section class="ap-mission">
       <div class="container ap-mission__inner">
         <div class="ap-mission__img-col">
-          <div class="ap-mission__img-stack">
-            <img src="/image_site/FLS_8111.jpeg" :alt="$t('aboutPage.missionImg1Alt')" class="ap-mission__img ap-mission__img--back" />
-            <img src="/image_site/FLS_8130.jpeg" :alt="$t('hero.naturalIngredients')" class="ap-mission__img ap-mission__img--front" />
+          <div class="ap-mission__img-stack" v-apparait.masque>
+            <img
+              src="/image_site/FLS_8111.jpeg"
+              :alt="$t('aboutPage.missionImg1Alt')"
+              class="ap-mission__img ap-mission__img--back rb-liseret"
+              loading="lazy"
+              decoding="async"
+            />
+            <img
+              src="/image_site/FLS_8130.jpeg"
+              :alt="$t('hero.naturalIngredients')"
+              class="ap-mission__img ap-mission__img--front rb-liseret"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
         <div class="ap-mission__text">
@@ -140,7 +164,7 @@
           <p>
             {{ $t('aboutPage.missionText2') }}
           </p>
-          <ul class="ap-mission__list">
+          <ul class="ap-mission__list" v-apparait.enfants>
             <li v-for="item in missionPoints" :key="item">
               <span class="ap-check">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -163,11 +187,17 @@
           </p>
         </div>
 
-        <div class="ap-process__steps">
+        <div class="ap-process__steps" v-apparait.enfants>
           <div v-for="(step, i) in processSteps" :key="i" class="ap-step">
             <div class="ap-step__num">{{ String(i + 1).padStart(2, '0') }}</div>
             <div class="ap-step__img-wrap">
-              <img :src="step.image" :alt="step.title" class="ap-step__img" />
+              <img
+                :src="step.image"
+                :alt="step.title"
+                class="ap-step__img"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             <h3 class="ap-step__title">{{ step.title }}</h3>
             <p class="ap-step__desc">{{ step.desc }}</p>
@@ -183,9 +213,9 @@
         <h2 class="display-md" style="text-align:center; margin-bottom: var(--space-12);">
           {{ $t('aboutPage.valuesTitle') }}
         </h2>
-        <div class="ap-values__grid">
+        <div class="ap-values__grid" v-apparait.enfants>
           <div v-for="val in values" :key="val.title" class="ap-value-card card">
-            <div class="ap-value-card__icon" v-html="val.icon"></div>
+            <div class="ap-value-card__icon" v-html="val.icon" aria-hidden="true"></div>
             <h3 class="ap-value-card__title">{{ val.title }}</h3>
             <p class="ap-value-card__desc">{{ val.desc }}</p>
           </div>
@@ -195,7 +225,9 @@
 
     <!-- ── Galerie immersive ── -->
     <section class="ap-gallery">
-      <div class="ap-gallery__strip">
+      <!-- Des photos pleine hauteur : elles se découvrent, elles ne
+           glissent pas. Le glissement convient à une carte de texte. -->
+      <div class="ap-gallery__strip" v-apparait.enfants.masque>
         <img src="/image_site/DSC_7546.jpeg" loading="lazy" decoding="async"
              :alt="$t('aboutPage.galleryAlt1')" />
         <img src="/image_site/DSC_7611.jpeg" loading="lazy" decoding="async"
@@ -211,8 +243,8 @@
 
     <!-- ── CTA ── -->
     <section class="ap-cta">
-      <div class="container ap-cta__inner">
-        <div class="ap-cta__quote-mark">"</div>
+      <div class="container ap-cta__inner" v-apparait>
+        <div class="ap-cta__quote-mark" aria-hidden="true">"</div>
         <h2 class="display-md ap-cta__headline">
           {{ $t('aboutPage.ctaHeadline') }}<br><em>{{ $t('aboutPage.ctaHeadlineEm') }}</em>
           <br>
@@ -387,6 +419,9 @@ const values = computed(() => [
   color: var(--color-primary);
   line-height: 1;
   margin-bottom: var(--space-2);
+  /* Quatre chiffres côte à côte : en chasse proportionnelle, « 5 000+ » et
+     « 100% » ne tombent pas sur la même grille et la ligne paraît bancale. */
+  font-variant-numeric: tabular-nums;
 }
 .ap-stat__label {
   font-size: 0.8125rem;
@@ -493,15 +528,21 @@ const values = computed(() => [
   gap: var(--space-3);
 }
 .ap-step__num {
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 2px;
   color: var(--rose-400);
 }
 .ap-step__img-wrap {
+  position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
   aspect-ratio: 4/3;
+  /* Le lisere va sur le cadre, pas sur la photo : à l'intérieur d'un parent
+     en `overflow: hidden`, les coins de l'image seraient rognés. */
+  outline: 1px solid rgba(0, 0, 0, 0.1);
+  outline-offset: -1px;
 }
 .ap-step__img {
   width: 100%;
@@ -509,7 +550,11 @@ const values = computed(() => [
   object-fit: cover;
   transition: transform 0.5s ease;
 }
-.ap-step:hover .ap-step__img { transform: scale(1.04); }
+/* Sur un écran tactile, `:hover` reste collé après le tap : l'étape touchée
+   gardait son zoom jusqu'au tap suivant, ailleurs. */
+@media (hover: hover) {
+  .ap-step:hover .ap-step__img { transform: scale(1.04); }
+}
 .ap-step__title {
   font-size: 1rem;
   font-weight: 600;
@@ -541,7 +586,9 @@ const values = computed(() => [
   gap: var(--space-3);
   transition: transform var(--transition-normal);
 }
-.ap-value-card:hover { transform: translateY(-4px); }
+@media (hover: hover) {
+  .ap-value-card:hover { transform: translateY(-4px); }
+}
 .ap-value-card__icon { font-size: 2rem; }
 .ap-value-card__title {
   font-size: 1rem;
@@ -568,9 +615,19 @@ const values = computed(() => [
   flex: 1;
   height: 100%;
   object-fit: cover;
-  transition: flex 0.5s ease;
 }
-.ap-gallery__strip img:hover { flex: 2; }
+/*
+  L'accordéon au survol.
+
+  Il était actif partout : sur téléphone, la photo touchée restait élargie
+  jusqu'au tap suivant, et la bande gardait une composition déséquilibrée
+  sans que rien ne dise pourquoi. 260 ms plutôt que 500 : la bande fait
+  près de la largeur de l'écran, une demi-seconde se regarde finir.
+*/
+@media (hover: hover) {
+  .ap-gallery__strip img { transition: flex 260ms var(--ease-sortie); }
+  .ap-gallery__strip img:hover { flex: 2; }
+}
 
 /* ── CTA ── */
 .ap-cta {

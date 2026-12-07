@@ -30,18 +30,13 @@
         </RouterLink>
       </div>
 
-      <!-- Chiffres à droite -->
-      <dl class="stats-grid">
-        <div v-for="s in stats" :key="s.label" class="stat">
-          <dt class="stat__label">
-            <span class="stat__dot" aria-hidden="true"></span>{{ s.label }}
-          </dt>
-          <dd class="stat__body">
-            <span class="stat__value">{{ s.value }}</span>
-            <span v-if="s.note" class="stat__note">{{ s.note }}</span>
-          </dd>
+      <!-- Chiffres à droite : quatre cartes, comme avant. -->
+      <div class="stats-grid">
+        <div v-for="s in stats" :key="s.label" class="stat-card card">
+          <div class="stat-value">{{ s.value }}</div>
+          <div class="stat-label">{{ s.label }}</div>
         </div>
-      </dl>
+      </div>
 
     </div>
   </section>
@@ -54,7 +49,7 @@ defineProps({
   shopName: { type: String, required: true },
   tagline:  { type: String, required: true },
   promises: { type: Array,  required: true },
-  /** @type {{ value: string|number, label: string, note?: string }[]} */
+  /** @type {{ value: string|number, label: string }[]} */
   stats:    { type: Array,  required: true },
 })
 </script>
@@ -136,61 +131,37 @@ defineProps({
   color: var(--gray-700);
 }
 
-/* ══ Chiffres ══
-   Étiquette au-dessus, filet, puis le nombre : le même ordre de lecture que
-   sur une fiche de résultats. Les cartes encadrées calaient mal une valeur
-   longue comme « 2 à 5 jours ouvrés », qui débordait sous son étiquette. */
+/* ══ Chiffres ══ */
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-8) var(--space-6);
-  margin: 0;
+  gap: var(--space-4);
 }
 
-.stat__label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-border-light);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gray-500);
-}
-
-.stat__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  flex-shrink: 0;
-}
-
-.stat__body {
-  margin: var(--space-3) 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.stat-card {
+  padding: var(--space-6);
+  text-align: center;
 }
 
 /*
- * `clamp` plutôt qu'une taille fixe : « 4,9 » et « 2 à 5 jours ouvrés »
- * partagent ce style, et une taille unique faisait déborder la seconde de sa
- * colonne. Le nombre reste gros, la mention longue se range.
+ * `clamp` plutôt qu'une taille fixe : « 100 % » et « 2 à 5 jours ouvrés »
+ * partagent ce style. À 2 rem, la valeur longue débordait de sa carte et
+ * passait sous son libellé.
  */
-.stat__value {
+.stat-value {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  font-size: clamp(1.375rem, 2.1vw, 2rem);
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.15;
   color: var(--color-primary);
+  margin-bottom: var(--space-1);
 }
 
-.stat__note {
-  font-size: 0.8125rem;
-  line-height: 1.5;
+/* gray-500 et non gray-400 : l'ancien tombait à 2,8:1 sur blanc, sous le
+   minimum lisible de 4,5:1. */
+.stat-label {
+  font-size: 0.75rem;
+  line-height: 1.4;
   color: var(--gray-500);
 }
 

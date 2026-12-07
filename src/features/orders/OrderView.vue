@@ -157,10 +157,9 @@
           <ul class="order-items">
             <li v-for="item in order.items" :key="item.id" class="order-item">
               <img
-                :src="item.product_image || '/placeholder.png'"
+                :src="item.product_image || REPLI_IMAGE"
                 :alt="item.product_name"
                 class="order-item__img"
-                v-img-fallback
               />
               <div class="order-item__info">
                 <p class="order-item__name">{{ item.product_name }}</p>
@@ -437,6 +436,7 @@ import CopyButton from '@/shared/components/CopyButton.vue'
 import { usePaymentInstructions } from '@/composables/usePaymentInstructions'
 import { useAgentRedirect } from '@/composables/useAgentRedirect'
 import { useToast } from 'vue-toastification'
+import { REPLI_IMAGE } from '@/utils/repliImage'
 
 const { t, locale } = useI18n()
 const toast = useToast()

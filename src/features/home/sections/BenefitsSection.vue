@@ -5,7 +5,7 @@
         Une carte blanche posée sur le fond, et non une bande pleine largeur :
         elle tient le groupe ensemble et le détache de la section du dessus.
       -->
-      <div class="benefits-card">
+      <div class="benefits-card" v-apparait.enfants>
         <div v-for="b in items" :key="b.title" class="benefit">
           <div class="benefit__icon" v-html="b.icon"></div>
           <div class="benefit__body">

@@ -26,7 +26,7 @@
       <div class="hb__cards">
         <article v-for="p in topProducts" :key="p.id" class="hb-card">
           <RouterLink :to="`/products/${p.slug}`" class="hb-card__img-wrap">
-            <img :src="p.images?.[0]?.url || '/placeholder.png'" v-img-fallback :alt="p.name" class="hb-card__img" />
+            <img :src="p.images?.[0]?.url || REPLI_IMAGE" :alt="p.name" class="hb-card__img" />
           </RouterLink>
           <div class="hb-card__body">
             <div class="hb-card__head">
@@ -53,6 +53,7 @@ import { RouterLink } from 'vue-router'
 import { useHeroPhotos } from './useHeroPhotos'
 import { useSettingsStore } from '@/stores/settings'
 import api from '@/api'
+import { REPLI_IMAGE } from '@/utils/repliImage'
 
 defineProps({
   eyebrow: { type: String, default: '' },

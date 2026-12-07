@@ -133,11 +133,24 @@ export const useCartStore = defineStore('cart', () => {
     }
 
     // ── Mode connecté : API ───────────────────────────────────────────────
+    //
+    // Le compteur avance tout de suite, avant la réponse.
+    //
+    // La cliente invitée a un panier dans son navigateur : chez elle, le
+    // chiffre bougeait à l'instant du clic. La cliente connectée, elle,
+    // attendait l'aller-retour — et sur une connexion de rue, une seconde
+    // sans rien qui bouge, c'est un deuxième clic. L'ajout est ensuite
+    // confirmé par le serveur, qui reste seul juge des quantités ; s'il
+    // refuse, on remet exactement ce qu'il y avait.
+    const avant = cart.value
+    cart.value = { ...avant, item_count: (avant.item_count ?? 0) + quantity }
+
     try {
       const { data } = await cartApi.addItem(productId, quantity, variantId)
       cart.value = data
       if (!silent) toast.success(i18n.global.t('cart.addedToast'), { timeout: 2000 })
     } catch (e) {
+      cart.value = avant
       const msg = e.response?.data?.message ?? i18n.global.t('cart.addError')
       toast.error(msg)
     }

@@ -46,7 +46,6 @@
                 :src="item.product_image"
                 :alt="item.product_name"
                 class="wishlist-card__img"
-                @error="e => e.target.style.display = 'none'"
               />
               <div v-else class="wishlist-card__fallback"><FlowerMark /></div>
 

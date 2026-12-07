@@ -46,7 +46,9 @@
         class="bottom-nav__item bottom-nav__item--cart"
         :class="{ 'bottom-nav__item--active': route.path.startsWith('/cart') }"
       >
-        <div class="bottom-nav__cart-wrap">
+        <!-- Cible du vol depuis une vignette sur telephone, voir
+             composables/useFlyToCart.js. -->
+        <div class="bottom-nav__cart-wrap" data-cart-target>
           <svg
             width="20"
             height="20"

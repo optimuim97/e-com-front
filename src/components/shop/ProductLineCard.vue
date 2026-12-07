@@ -2,20 +2,32 @@
   <RouterLink :to="`/gammes/${line.slug}`" class="pl-card">
     <div class="pl-card__img-wrap">
       <img v-if="line.cover_url" :src="line.cover_url" :alt="line.name" class="pl-card__img" loading="lazy" />
-      <!-- Pas de couverture → décor listant les produits composants -->
+      <!--
+        Pas de couverture → la mosaïque de ce que le pack contient.
+
+        Le décor portait le nom du pack, déjà écrit juste en dessous : la
+        carte disait deux fois la même chose et ne montrait rien. Les photos
+        des produits, elles, disent de quoi il s'agit sans un mot — et c'est
+        exactement ce qu'on vient chercher sur une carte de pack.
+      -->
+      <div
+        v-else-if="mosaique.length >= 2"
+        class="pl-card__mosaique"
+        :class="`pl-card__mosaique--${mosaique.length}`"
+        :style="{ '--line-color': line.color_hex || 'var(--rose-500)' }"
+        aria-hidden="true"
+      >
+        <img v-for="article in mosaique" :key="article.slug" :src="article.image" alt="" loading="lazy" />
+      </div>
+
+      <!-- Ni couverture, ni assez de photos : le décor aux couleurs du pack. -->
       <div
         v-else
         class="pl-card__deco"
         :style="{ '--line-color': line.color_hex || 'var(--rose-500)' }"
       >
         <span class="pl-card__deco-flower" aria-hidden="true"><FlowerMark /></span>
-        <ul v-if="line.item_names?.length" class="pl-card__deco-list">
-          <li v-for="(name, i) in line.item_names.slice(0, 4)" :key="i" class="pl-card__deco-item">{{ name }}</li>
-          <li v-if="line.item_names.length > 4" class="pl-card__deco-item pl-card__deco-item--more">
-            +{{ line.item_names.length - 4 }} autres
-          </li>
-        </ul>
-        <span v-else class="pl-card__deco-name">{{ line.name }}</span>
+        <span class="pl-card__deco-name">{{ line.name }}</span>
       </div>
     </div>
 
@@ -23,9 +35,36 @@
       <span class="pl-card__dot" :style="{ background: line.color_hex || 'var(--rose-400)' }"></span>
       <h3 class="pl-card__name">{{ line.name }}</h3>
       <p v-if="line.tagline" class="pl-card__tagline">{{ line.tagline }}</p>
-      <span class="pl-card__count">{{ line.products_count ?? 0 }} produit{{ (line.products_count ?? 0) > 1 ? 's' : '' }}</span>
+
+      <!--
+        Ce que le pack contient, avec les photos.
+
+        « Gamme Visage & Corps Élixir — 20 500 F », c'est un nom et un prix :
+        rien ne dit ce qu'on achète, et il fallait ouvrir la fiche pour le
+        savoir. La composition passe donc sur la carte, une vignette et un
+        nom par produit. Au-delà de quatre, un compte prend le relais : la
+        carte doit rester lisible d'un coup d'œil, pas devenir une liste.
+      -->
+      <ul v-if="composition.length" class="pl-card__compo">
+        <li v-for="article in compositionVisible" :key="article.slug" class="pl-compo">
+          <span class="pl-compo__photo">
+            <!-- `alt` vide : le nom du produit est juste à côté, le répéter
+                 le ferait lire deux fois par un lecteur d'écran. -->
+            <img v-if="article.image" :src="article.image" alt="" loading="lazy" />
+            <span v-else class="pl-compo__sans" aria-hidden="true"><FlowerMark /></span>
+          </span>
+          <span class="pl-compo__nom">{{ article.name }}</span>
+        </li>
+        <li v-if="reste > 0" class="pl-compo pl-compo--reste">
+          + {{ reste }} autre{{ reste > 1 ? 's' : '' }} produit{{ reste > 1 ? 's' : '' }}
+        </li>
+      </ul>
+      <span v-else class="pl-card__count">
+        {{ line.products_count ?? 0 }} produit{{ (line.products_count ?? 0) > 1 ? 's' : '' }}
+      </span>
+
       <div v-if="displayPrice > 0" class="pl-card__price-row">
-        <span class="pl-card__price-label">Gamme complète</span>
+        <span class="pl-card__price-label">Le pack complet</span>
         <span class="pl-card__price">{{ formatPrice(displayPrice) }}</span>
       </div>
       <span class="pl-card__cta">
@@ -41,9 +80,39 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCurrencyStore } from '@/stores/currency'
 
+/** Au-delà, la carte devient une liste et on ne la lit plus d'un coup d'œil. */
+const MAX_COMPOSITION = 4
+
 const props = defineProps({
   line: { type: Object, required: true },
 })
+
+/**
+ * La composition du pack : [{ slug, name, image }].
+ *
+ * `item_previews` vient du serveur avec les vignettes. `item_names`, qui ne
+ * portait que les noms, reste accepté : une page encore servie par l'ancienne
+ * version de l'API affiche alors les noms sans les photos plutôt que rien.
+ */
+const composition = computed(() => {
+  const avecPhotos = props.line.item_previews
+  if (avecPhotos?.length) return avecPhotos
+
+  return (props.line.item_names ?? []).map((name, i) => ({ slug: `n${i}`, name, image: null }))
+})
+
+const compositionVisible = computed(() => composition.value.slice(0, MAX_COMPOSITION))
+const reste = computed(() => Math.max(0, composition.value.length - MAX_COMPOSITION))
+
+/**
+ * Les photos qui composent la couverture de repli.
+ *
+ * Deux, trois ou quatre : en dessous de deux ce n'est pas une mosaïque, et
+ * au-delà de quatre les vignettes deviennent trop petites pour reconnaître
+ * un flacon.
+ */
+const mosaique = computed(() =>
+  composition.value.filter(article => article.image).slice(0, 4))
 
 // Prix de la gamme = prix kit s'il est défini, sinon la somme des prix
 // des produits composants (items_total, calculé côté serveur).
@@ -90,7 +159,42 @@ function formatPrice(val) {
   transition: transform 0.5s ease;
 }
 
-/* ── Décor de repli (gamme sans couverture) ── */
+/* ── Mosaïque de repli : les produits du pack ── */
+.pl-card__mosaique {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  /* Le filet est le fond qui transparaît entre les photos : une couleur, pas
+     des bordures — une bordure sur chaque image doublerait les traits
+     intérieurs. */
+  gap: 2px;
+  background: color-mix(in srgb, var(--line-color) 22%, #fff);
+}
+.pl-card__mosaique img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+@media (hover: hover) {
+  .pl-card:hover .pl-card__mosaique img { transform: scale(1.04); }
+}
+/*
+  Deux photos côte à côte, trois en bandeau, quatre en carré.
+
+  `minmax(0, 1fr)` et non `1fr` : la taille d'une piste `1fr` ne descend pas
+  sous le contenu, et une photo de 900 px de haut poussait la rangée du
+  dessus à occuper les trois quarts de la couverture.
+*/
+.pl-card__mosaique--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pl-card__mosaique--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-card__mosaique--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+/* ── Décor de repli (gamme sans couverture ni photos) ── */
 .pl-card__deco {
   position: relative;
   width: 100%;
@@ -126,75 +230,45 @@ function formatPrice(val) {
   transform: rotate(-12deg);
   pointer-events: none;
 }
-.pl-card__deco-list {
-  position: relative;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  text-align: center;
-  width: 100%;
-}
-.pl-card__deco-item {
-  font-family: var(--font-display);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--gray-700);
-  line-height: 1.3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-.pl-card__deco-item::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--line-color);
-  flex-shrink: 0;
-  opacity: 0.7;
-}
-.pl-card__deco-item--more {
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-style: italic;
-  color: var(--gray-400);
-}
-.pl-card__deco-item--more::before { display: none; }
 .pl-card__deco-name {
   position: relative;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.125rem;
   font-weight: 500;
   color: var(--gray-700);
   text-align: center;
 }
 
 /* ── Body ── */
+/* Les cartes sont passées de deux à quatre par rangée : à 230 px de large,
+   24 px de marge de chaque côté ne laissaient plus de place aux noms des
+   produits de la composition. */
 .pl-card__body {
   position: relative;
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  flex: 1;
+  padding: var(--space-4) var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 .pl-card__dot {
   position: absolute;
-  top: 22px;
-  right: 24px;
+  top: 19px;
+  right: 17px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
 }
 .pl-card__name {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  padding-right: var(--space-4);
   font-weight: 500;
   color: var(--gray-800);
 }
 .pl-card__tagline {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--gray-500);
   line-height: 1.5;
   display: -webkit-box;
@@ -206,6 +280,56 @@ function formatPrice(val) {
   font-size: 0.75rem;
   color: var(--gray-400);
   margin-top: 4px;
+}
+
+/* ── Composition du pack ── */
+.pl-card__compo {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px dashed var(--cream-200);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pl-compo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.pl-compo__photo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--cream-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Le liseré d'un pixel, comme sur toutes les photos de la boutique. */
+  outline: 1px solid rgba(0, 0, 0, 0.08);
+  outline-offset: -1px;
+}
+.pl-compo__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pl-compo__sans { font-size: 1rem; opacity: 0.35; line-height: 1; }
+.pl-compo__nom {
+  font-size: 0.8125rem;
+  color: var(--gray-700);
+  line-height: 1.35;
+  /* Deux lignes au plus : « ANILIA CARE – Duo Douceur de Rose | Gel Douche +
+     Lait de Corps (2 × 500 ml) » déformerait la carte à lui seul. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pl-compo--reste {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--gray-400);
+  padding-left: 43px;
 }
 .pl-card__price-row {
   display: flex;
@@ -221,9 +345,14 @@ function formatPrice(val) {
   letter-spacing: 0.05em;
   color: var(--gray-400);
 }
+/* La ligne de prix est collée au bas de la carte : quatre cartes côte à côte
+   avec des compositions de longueurs différentes auraient sinon quatre prix à
+   quatre hauteurs. */
+.pl-card__price-row { margin-top: auto; }
 .pl-card__price {
   font-family: var(--font-sans);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--rose-600);
 }

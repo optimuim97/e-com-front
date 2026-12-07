@@ -1127,11 +1127,23 @@ function fmt(val) {
 .drawer__qty {
   display: flex;
   align-items: center;
-  gap: 4px;
+  /* 6 px : de quoi loger les deux pixels que chaque zone sensible déborde
+     sur le côté, sans que les deux se touchent. */
+  gap: 6px;
 }
+/*
+  Changer une quantité se fait au pouce, dans un tiroir, souvent en marchant.
+
+  Le bouton se voit à 32 px — au-delà, les deux cercles et le chiffre ne
+  tiennent plus à côté du prix. Mais sa zone sensible fait 44 px de haut :
+  elle déborde vers le haut et le bas, où il n'y a rien à toucher. Elle ne
+  déborde presque pas sur les côtés, sinon le « − » mordrait sur le « + »
+  et un retrait deviendrait un ajout.
+*/
 .drawer__qty-btn {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1.5px solid var(--cream-300);
   background: #fff;
@@ -1139,7 +1151,20 @@ function fmt(val) {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-fast);
+  transition:
+    background var(--duree-survol) var(--ease-sortie),
+    border-color var(--duree-survol) var(--ease-sortie),
+    color var(--duree-survol) var(--ease-sortie),
+    transform 160ms var(--ease-sortie);
+}
+.drawer__qty-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.drawer__qty-btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 80ms;
 }
 .drawer__qty-btn:hover:not(:disabled) {
   border-color: var(--rose-400);

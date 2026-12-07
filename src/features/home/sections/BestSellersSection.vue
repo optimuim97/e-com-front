@@ -41,12 +41,12 @@
         <div v-if="loading" class="products-grid">
           <div v-for="i in 4" :key="i" class="product-skeleton" />
         </div>
-        <div v-else class="products-grid">
+        <div v-else class="products-grid" v-apparait.enfants>
           <ProductCard
             v-for="p in products"
             :key="p.id"
             :product="p"
-            @add-to-cart="$emit('add-to-cart', $event)"
+            @add-to-cart="(produit, options) => $emit('add-to-cart', produit, options)"
           />
         </div>
       </div>

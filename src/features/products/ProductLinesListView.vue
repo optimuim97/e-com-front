@@ -24,7 +24,7 @@
       </div>
 
       <!-- Grille -->
-      <div v-else class="pll-grid">
+      <div v-else class="pll-grid" v-apparait.enfants>
         <ProductLineCard v-for="line in lines" :key="line.id" :line="line" />
       </div>
     </div>
@@ -81,18 +81,20 @@ onMounted(async () => {
   padding: var(--space-10) var(--space-6) var(--space-16);
 }
 
+/* Quatre de front, comme sur l'accueil : les deux pages montrent les mêmes
+   cartes, elles doivent les montrer de la même façon. */
 .pll-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-6);
-  max-width: 980px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-5);
+  max-width: 1180px;
   margin: 0 auto;
 }
 
 .pll-skeleton {
   border-radius: var(--radius-xl);
   background: var(--cream-200);
-  height: 380px;
+  height: 420px;
   animation: pll-pulse 1.5s ease-in-out infinite;
 }
 @keyframes pll-pulse {
@@ -114,7 +116,7 @@ onMounted(async () => {
   .pll-hero__inner { padding: var(--space-8) var(--space-4) var(--space-6); }
   .pll-body { padding: var(--space-6) var(--space-4) var(--space-12); }
   .pll-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
     gap: var(--space-4);
   }
   .pll-skeleton { height: 300px; }

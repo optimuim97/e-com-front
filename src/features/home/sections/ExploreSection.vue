@@ -24,7 +24,7 @@
               :alt="card.title"
               class="explore-card__img"
               loading="lazy"
-              @error="$event.target.style.display='none'"
+              data-repli="fond"
             />
             <span class="explore-card__icon" v-html="card.icon"></span>
             <div class="explore-card__overlay"></div>

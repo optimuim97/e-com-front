@@ -12,7 +12,17 @@
           </p>
 
         <!-- ── Coordonnées visibles + copier ── -->
-        <div class="cp-coords">
+        <!--
+          Le cadre ne s'affiche que s'il a quelque chose à contenir.
+
+          Numéro et courriel viennent des réglages de la boutique. Tant qu'ils
+          n'y sont pas — ou si l'appel échoue — les deux lignes disparaîtrent
+          mais le cadre restait : une capsule blanche vide, avec sa marge et
+          son ombre, au milieu de la page de contact.
+        -->
+        <div v-if="settings.whatsappNumber || shopEmail" class="cp-coords">
+          <!-- Le « copié » est visible ; il doit aussi être entendu. -->
+          <span class="sr-only" role="status" aria-live="polite">{{ annonceCopie }}</span>
           <div v-if="settings.whatsappNumber" class="cp-coord">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 8.7a16 16 0 0 0 6.34 6.34l.88-.88a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
@@ -24,8 +34,17 @@
               @click="copyToClipboard(settings.whatsappNumber, 'phone')"
               :title="copied === 'phone' ? $t('orders.copied') : $t('orders.copyNumber')"
             >
-              <svg v-if="copied !== 'phone'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <!--
+                La coche remplace la copie au même endroit : l'échange se fait
+                en fondu flou plutôt qu'en coupure, sinon l'œil lit un
+                clignotement au lieu d'une transformation.
+              -->
+              <span class="cp-coord__icone">
+                <Transition name="rb-icone" mode="out-in">
+                  <svg key="copier" v-if="copied !== 'phone'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg v-else key="fait" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </Transition>
+              </span>
               {{ copied === 'phone' ? $t('orders.copied') : $t('contact.copy') }}
             </button>
           </div>
@@ -42,15 +61,24 @@
               @click="copyToClipboard(shopEmail, 'email')"
               :title="copied === 'email' ? $t('orders.copied') : $t('contact.copyEmail')"
             >
-              <svg v-if="copied !== 'email'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <!--
+                La coche remplace la copie au même endroit : l'échange se fait
+                en fondu flou plutôt qu'en coupure, sinon l'œil lit un
+                clignotement au lieu d'une transformation.
+              -->
+              <span class="cp-coord__icone">
+                <Transition name="rb-icone" mode="out-in">
+                  <svg key="copier" v-if="copied !== 'email'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg v-else key="fait" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </Transition>
+              </span>
               {{ copied === 'email' ? $t('orders.copied') : $t('contact.copy') }}
             </button>
           </div>
         </div>
 
         <!-- ── Actions rapides ── -->
-        <div class="cp-quick">
+        <div v-if="phoneNumber || shopEmail" class="cp-quick" v-apparait.enfants>
 
           <a
             v-if="phoneNumber"
@@ -93,7 +121,13 @@
 
         <!-- ── Image ── -->
         <div class="cp-hero__img-wrap">
-          <img src="/image_site/FLS_8111.jpeg" alt="Rosa Beauty Facial Care" class="cp-hero__img" />
+          <img
+            src="/image_site/FLS_8111.jpeg"
+            alt="Rosa Beauty Facial Care"
+            class="cp-hero__img"
+            fetchpriority="high"
+            decoding="async"
+          />
           <div class="cp-hero__img-overlay"></div>
           <div class="cp-hero__img-badge">
             <span><FlowerMark /></span>
@@ -113,8 +147,14 @@
 
           <!-- Succès -->
           <Transition name="fade">
-            <div v-if="success" class="cp-success">
-              <div class="cp-success__icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></div>
+            <div
+              v-if="success"
+              ref="succesEl"
+              class="cp-success"
+              role="status"
+              aria-live="polite"
+            >
+              <div class="cp-success__icon" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></div>
               <h3>{{ $t('contact.successTitle') }}</h3>
               <p>{{ $t('contact.successThanks') }} <strong>{{ sentName }}</strong>{{ $t('contact.successDesc') }}</p>
               <button class="btn btn-outline" @click="resetForm">{{ $t('contact.sendAnother') }}</button>
@@ -128,27 +168,35 @@
                 <label for="cf-name">{{ $t('auth.fullName') }} <span class="req">*</span></label>
                 <input
                   id="cf-name"
+                  ref="champNom"
                   v-model="form.name"
                   class="input"
                   :class="{ 'input--error': errors.name }"
                   type="text"
                   :placeholder="$t('contact.namePlaceholder')"
                   autocomplete="name"
+                  aria-required="true"
+                  :aria-invalid="errors.name ? 'true' : undefined"
+                  :aria-describedby="errors.name ? 'cf-name-err' : undefined"
                 />
-                <span v-if="errors.name" class="cp-error">{{ errors.name }}</span>
+                <span v-if="errors.name" id="cf-name-err" class="cp-error">{{ errors.name }}</span>
               </div>
               <div class="cp-field">
                 <label for="cf-email">{{ $t('auth.email') }} <span class="req">*</span></label>
                 <input
                   id="cf-email"
+                  ref="champEmail"
                   v-model="form.email"
                   class="input"
                   :class="{ 'input--error': errors.email }"
                   type="email"
                   :placeholder="$t('contact.emailPlaceholder')"
                   autocomplete="email"
+                  aria-required="true"
+                  :aria-invalid="errors.email ? 'true' : undefined"
+                  :aria-describedby="errors.email ? 'cf-email-err' : undefined"
                 />
-                <span v-if="errors.email" class="cp-error">{{ errors.email }}</span>
+                <span v-if="errors.email" id="cf-email-err" class="cp-error">{{ errors.email }}</span>
               </div>
             </div>
 
@@ -166,14 +214,18 @@
                 <label for="cf-subject">{{ $t('contact.subject') }} <span class="req">*</span></label>
                 <select
                   id="cf-subject"
+                  ref="champSujet"
                   v-model="form.subject"
                   class="input"
                   :class="{ 'input--error': errors.subject }"
+                  aria-required="true"
+                  :aria-invalid="errors.subject ? 'true' : undefined"
+                  :aria-describedby="errors.subject ? 'cf-subject-err' : undefined"
                 >
                   <option value="" disabled>{{ $t('contact.chooseSubject') }}</option>
                   <option v-for="s in subjects" :key="s.value" :value="s.value">{{ s.label }}</option>
                 </select>
-                <span v-if="errors.subject" class="cp-error">{{ errors.subject }}</span>
+                <span v-if="errors.subject" id="cf-subject-err" class="cp-error">{{ errors.subject }}</span>
               </div>
             </div>
 
@@ -182,14 +234,27 @@
               <label for="cf-message">{{ $t('contact.message') }} <span class="req">*</span></label>
               <textarea
                 id="cf-message"
+                ref="champMessage"
                 v-model="form.message"
                 class="input cp-textarea"
                 :class="{ 'input--error': errors.message }"
                 :placeholder="$t('contact.messagePlaceholder')"
                 rows="5"
+                aria-required="true"
+                :aria-invalid="errors.message ? 'true' : undefined"
+                :aria-describedby="errors.message ? 'cf-message-err' : undefined"
               ></textarea>
-              <div class="cp-char">{{ form.message.length }}/3000</div>
-              <span v-if="errors.message" class="cp-error">{{ errors.message }}</span>
+              <!--
+                Le compteur ne sert qu'à l'approche de la limite. Affiché dès le
+                premier caractère, il annonçait « 12/3000 » à quelqu'un qui n'avait
+                aucune raison de compter : du bruit en permanence pour un
+                avertissement qui ne vient presque jamais.
+              -->
+              <div v-if="compteurUtile" class="cp-char" :class="{ 'cp-char--limite': trop > 0 }">
+                <template v-if="trop > 0">{{ $t('contact.charsOver', { trop }) }}</template>
+                <template v-else>{{ $t('contact.charsLeft', { reste: resteDeMessage }) }}</template>
+              </div>
+              <span v-if="errors.message" id="cf-message-err" class="cp-error">{{ errors.message }}</span>
             </div>
 
             <!-- Erreur globale -->
@@ -211,7 +276,7 @@
         <div class="cp-info">
           <h2 class="cp-section-title">{{ $t('contact.findUs') }}</h2>
 
-          <div class="cp-info__cards">
+          <div class="cp-info__cards" v-apparait.enfants>
             <!-- WhatsApp -->
             <a
               v-if="phoneNumber"
@@ -303,15 +368,26 @@
               class="cp-faq__item"
               :class="{ 'cp-faq__item--open': openFaq === i }"
             >
-              <button class="cp-faq__q" @click="openFaq = openFaq === i ? null : i">
+              <button
+                class="cp-faq__q"
+                :aria-expanded="openFaq === i"
+                :aria-controls="`cp-faq-${i}`"
+                @click="openFaq = openFaq === i ? null : i"
+              >
                 {{ faq.q }}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
                   <polyline points="6 9 12 15 18 9"/>
                 </svg>
               </button>
-              <Transition name="faq-open">
-                <p v-if="openFaq === i" class="cp-faq__a">{{ faq.a }}</p>
-              </Transition>
+              <!--
+                Le volet s'ouvre par une ligne de grille qui passe de 0 à 1fr,
+                pas par une hauteur maximale devinée. L'ancienne valeur était
+                plafonnée à 200 px : une réponse plus longue restait rognée
+                pendant toute l'ouverture, puis surgissait d'un coup à la fin.
+              -->
+              <div class="cp-faq__volet" :id="`cp-faq-${i}`" :data-ouvert="openFaq === i">
+                <p class="cp-faq__a">{{ faq.a }}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -323,7 +399,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '@/api'
 import { useSettingsStore } from '@/stores/settings'
@@ -390,6 +466,28 @@ const sentName    = ref('')
 const openFaq     = ref(null)
 const copied      = ref('')   // 'phone' | 'email' | ''
 
+/* Les champs, pour pouvoir poser le curseur sur le premier qui bloque. */
+const champNom     = ref(null)
+const champEmail   = ref(null)
+const champSujet   = ref(null)
+const champMessage = ref(null)
+const succesEl     = ref(null)
+
+const MAX_MESSAGE = 3000
+const resteDeMessage = computed(() => MAX_MESSAGE - form.message.length)
+const trop = computed(() => Math.max(0, -resteDeMessage.value))
+/* Le compteur n'apparaît que dans le dernier cinquième : avant, il ne dit
+   rien que l'auteur ne sache déjà.
+
+   Pas de `maxlength` sur la zone de texte : le navigateur couperait un
+   collage trop long sans un mot, et on perdrait du texte à l'insu de celui
+   qui l'a écrit. On le laisse dépasser et on dit de combien. */
+const compteurUtile = computed(() => resteDeMessage.value <= MAX_MESSAGE * 0.2)
+
+/* Ce qu'un lecteur d'écran doit entendre quand une coordonnée est copiée :
+   la pastille verte ne lui dit rien. */
+const annonceCopie = computed(() => (copied.value ? t('orders.copied') : ''))
+
 async function copyToClipboard(text, key) {
   try {
     await navigator.clipboard.writeText(text)
@@ -408,6 +506,22 @@ async function copyToClipboard(text, key) {
   }
 }
 
+/*
+  Une erreur disparaît dès qu'on touche au champ.
+
+  Elles ne s'effaçaient qu'au renvoi suivant : on corrigeait son adresse et
+  le « format invalide » rouge restait sous les yeux jusqu'au clic sur
+  « Envoyer ». Le formulaire continuait de reprocher ce qui venait d'être
+  réparé.
+
+  On n'ajoute pas pour autant de validation à la frappe : signaler « adresse
+  invalide » dès la première lettre tapée, c'est reprocher à quelqu'un de ne
+  pas avoir fini d'écrire.
+*/
+for (const champ of ['name', 'email', 'phone', 'subject', 'message']) {
+  watch(() => form[champ], () => { delete errors[champ] })
+}
+
 function validate() {
   Object.keys(errors).forEach(k => delete errors[k])
   let ok = true
@@ -420,14 +534,43 @@ function validate() {
   return ok
 }
 
+/*
+  Le curseur va sur le premier champ qui bloque.
+
+  Sans ça, un message incomplet renvoyait l'erreur tout en haut du
+  formulaire — hors de l'écran quand on venait de cliquer « Envoyer » en
+  bas. Rien ne semblait se passer.
+*/
+function poserLeCurseurSurLErreur() {
+  const premier = [
+    [errors.name,    champNom],
+    [errors.email,   champEmail],
+    [errors.subject, champSujet],
+    [errors.message, champMessage],
+  ].find(([erreur]) => erreur)
+
+  if (!premier) return
+  const champ = premier[1].value
+  champ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  champ?.focus?.({ preventScroll: true })
+}
+
 async function submit() {
-  if (!validate()) return
+  if (!validate()) {
+    nextTick(poserLeCurseurSurLErreur)
+    return
+  }
   submitting.value  = true
   globalError.value = ''
   try {
     await api.post('/contact', { ...form })
     sentName.value = form.name
     success.value  = true
+    // Le formulaire laisse place à la confirmation ; sur un écran étroit
+    // celle-ci peut naître hors du regard, le bouton étant tout en bas.
+    nextTick(() => {
+      succesEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
   } catch (err) {
     globalError.value = err?.response?.data?.message ?? t('checkout.submitError')
   } finally {
@@ -552,15 +695,27 @@ function resetForm() {
   transition: all var(--transition-fast);
   white-space: nowrap;
 }
-.cp-coord__copy:hover {
-  border-color: var(--rose-300);
-  color: var(--rose-500);
-  background: var(--rose-50);
+/* 26 px à l'œil, 44 au doigt. */
+.cp-coord__copy { position: relative; }
+.cp-coord__copy::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
 }
+@media (hover: hover) {
+  .cp-coord__copy:hover {
+    border-color: var(--rose-300);
+    color: var(--rose-500);
+    background: var(--rose-50);
+  }
+}
+.cp-coord__copy:active { transform: scale(0.94); }
+/* La confirmation grandit une fois, puis se tient tranquille. */
 .cp-coord__copy--done {
   border-color: #16a34a !important;
   color: #16a34a !important;
   background: #f0fdf4 !important;
+  animation: rb-pose var(--duree-panneau) var(--ease-ressort);
 }
 
 /* ── Boutons d'action rapide (hero) ── */
@@ -588,20 +743,24 @@ function resetForm() {
   color: #fff;
   box-shadow: 0 6px 24px rgba(37, 211, 102, 0.35);
 }
-.cp-quick__btn--wa:hover {
-  background: #1ebe5a;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 32px rgba(37, 211, 102, 0.45);
+@media (hover: hover) {
+  .cp-quick__btn--wa:hover {
+    background: #1ebe5a;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(37, 211, 102, 0.45);
+  }
 }
 .cp-quick__btn--call {
   background: var(--rose-500);
   color: #fff;
   box-shadow: var(--shadow-rose);
 }
-.cp-quick__btn--call:hover {
-  background: var(--rose-600);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 32px rgba(232, 51, 109, 0.40);
+@media (hover: hover) {
+  .cp-quick__btn--call:hover {
+    background: var(--rose-600);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(232, 51, 109, 0.40);
+  }
 }
 .cp-quick__btn--email {
   background: #fff;
@@ -609,12 +768,17 @@ function resetForm() {
   border: 1.5px solid var(--cream-300);
   box-shadow: var(--shadow-sm);
 }
-.cp-quick__btn--email:hover {
-  border-color: var(--rose-300);
-  background: var(--rose-50);
-  color: var(--rose-600);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .cp-quick__btn--email:hover {
+    border-color: var(--rose-300);
+    background: var(--rose-50);
+    color: var(--rose-600);
+    transform: translateY(-2px);
+  }
 }
+/* Trois boutons qu'on touche vraiment : le relâchement est le seul endroit
+   du site où le ressort a sa place. */
+.cp-quick__btn:active { transform: scale(0.97); }
 
 /* ── Body ── */
 .cp-body {
@@ -676,7 +840,10 @@ function resetForm() {
   color: var(--gray-400);
   text-align: right;
   margin-top: -8px;
+  font-variant-numeric: tabular-nums;
+  animation: rb-pose var(--duree-survol) var(--ease-sortie);
 }
+.cp-char--limite { color: #dc2626; font-weight: 600; }
 
 .cp-error { font-size: 0.8125rem; color: #ef4444; }
 
@@ -696,6 +863,15 @@ function resetForm() {
   font-size: 1rem;
 }
 .cp-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+/* La pile d'icônes garde sa place pendant l'échange : sans hauteur fixe,
+   le bouton se rétrécirait d'un pixel au moment où l'une sort. */
+.cp-coord__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+}
 
 .cp-loading {
   display: flex;
@@ -716,7 +892,10 @@ function resetForm() {
   align-items: center;
   gap: var(--space-4);
 }
-.cp-success__icon { font-size: 3rem; }
+/* La confirmation se pose : c'est le seul moment de la page où quelque
+   chose d'attendu vient d'aboutir. */
+.cp-success { animation: rb-pose var(--duree-dialogue) var(--ease-sortie); }
+.cp-success__icon { color: #16a34a; }
 .cp-success h3 { font-size: 1.5rem; font-weight: 600; color: var(--gray-800); }
 .cp-success p  { color: var(--gray-500); }
 
@@ -734,10 +913,15 @@ function resetForm() {
   color: inherit;
 }
 a.cp-info-card { cursor: pointer; }
-a.cp-info-card:hover {
-  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  a.cp-info-card:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    transform: translateY(-2px);
+  }
 }
+a.cp-info-card:active { transform: scale(0.99); }
+/* Un numéro ou une adresse : chasse fixe, comme partout ailleurs. */
+.cp-info-card__val { font-variant-numeric: tabular-nums; }
 .cp-info-card--whatsapp { border-color: #bbf7d0; }
 .cp-info-card--whatsapp:hover { border-color: #16a34a; box-shadow: 0 6px 20px rgba(37,211,102,0.15); }
 .cp-info-card--call { border-color: var(--rose-100); }
@@ -815,24 +999,42 @@ a.cp-info-card:hover {
   gap: var(--space-3);
   transition: color var(--transition-fast);
 }
-.cp-faq__q:hover { color: var(--color-primary); }
+@media (hover: hover) {
+  .cp-faq__q:hover { color: var(--color-primary); }
+}
 .cp-faq__item--open .cp-faq__q { color: var(--color-primary); }
 .cp-faq__item--open .cp-faq__q svg { transform: rotate(180deg); }
-.cp-faq__q svg { transition: transform var(--transition-fast); flex-shrink: 0; }
+.cp-faq__q svg { transition: transform var(--duree-panneau) var(--ease-sortie); flex-shrink: 0; }
+
+/*
+  Le volet s'ouvre sur sa vraie hauteur.
+
+  `grid-template-rows: 0fr → 1fr` est la seule façon d'animer une hauteur
+  qu'on ne connaît pas sans la deviner. La sortie va plus vite que l'entrée :
+  on a déjà décidé de refermer.
+*/
+.cp-faq__volet {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--sortie-panneau) var(--ease-sortie),
+    opacity var(--sortie-panneau) var(--ease-sortie);
+}
+.cp-faq__volet > * { overflow: hidden; }
+.cp-faq__volet[data-ouvert="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--duree-panneau) var(--ease-entree),
+    opacity var(--duree-panneau) var(--ease-entree);
+}
 .cp-faq__a {
   font-size: 0.875rem;
   color: var(--gray-500);
   line-height: 1.65;
   padding-bottom: var(--space-4);
 }
-
-/* FAQ transition */
-.faq-open-enter-active,
-.faq-open-leave-active { transition: all 0.2s ease; overflow: hidden; }
-.faq-open-enter-from,
-.faq-open-leave-to { opacity: 0; max-height: 0; }
-.faq-open-enter-to,
-.faq-open-leave-from { opacity: 1; max-height: 200px; }
 
 /* Fade */
 .fade-enter-active, .fade-leave-active { transition: opacity 0.25s; }

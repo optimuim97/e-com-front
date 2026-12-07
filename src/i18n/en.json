@@ -13,12 +13,7 @@
       "madeInCI": "Proudly made in Côte d'Ivoire"
     },
     "defaultTagline": "Rosa Beauty Facial Care was born from a simple conviction: the rose is one of the most powerful ingredients for natural beauty. We formulate each product with natural active ingredients to provide effective, gentle care that respects your skin.",
-    "storyLink": "Our story & values",
-    "rating": "Average rating",
-    "ratingNote": "from one published review | from {count} published reviews",
-    "careRangesNote": "Complete rituals, from cleansing to care",
-    "deliveryDelayNote": "Across Côte d'Ivoire, tracked in real time",
-    "satisfiedClientsNote": "Served in store, on WhatsApp and online"
+    "storyLink": "Our story & values"
   },
   "aboutPage": {
     "eyebrow": "Our story",
@@ -358,10 +353,10 @@
     "titleEm": "Christmas sale",
     "eyebrow": "Christmas offer",
     "title": "The big",
-    "lead": "Savings on a selection of treatments,",
-    "rate": "up to −35%",
     "upTo": "up to",
-    "cta": "See the offers"
+    "cta": "See the offers",
+    "until": "Until {date}",
+    "imageAlt": "The complete Rosa Beauty range, tied with a Christmas ribbon"
   },
   "common": {
     "contact": "Contact",
@@ -407,6 +402,7 @@
     "soldOut": "Sold out",
     "backMonday": "Back on Monday",
     "backNextMonday": "Back next Monday",
+    "promoSoldOut": "Offer sold out",
     "new": "New",
     "bestseller": "Bestseller",
     "flashSale": "Flash sale",
@@ -485,7 +481,9 @@
       "partnership": "Partnership",
       "press": "Press & media",
       "other": "Other"
-    }
+    },
+    "charsLeft": "{reste} characters left",
+    "charsOver": "{trop} characters too many"
   },
   "countryNames": {
     "CI": "Côte d'Ivoire",
@@ -1004,6 +1002,11 @@
     "backMonday": "Back on Monday",
     "backNextMonday": "Back next Monday",
     "quotaReachedHint": "This week's online stock has sold out.",
+    "promoSoldOut": "Offer sold out",
+    "promoSoldOutHint": "The quantity set aside for this offer is gone.",
+    "promoLeadTime": "Delivery within {count} days during the offer",
+    "promoLeadTimeOneDay": "Delivery within 1 day during the offer",
+    "promoLeadTimeSameDay": "Same-day delivery during the offer",
     "onlyLeft": "Only {count} left",
     "addToCart": "Add to cart",
     "addToCartWithPrice": "Add to cart · {price}",
@@ -1050,11 +1053,19 @@
     "noProduct": "No products found",
     "noProductDesc": "Try adjusting your filters or search.",
     "clearFilters": "Clear filters",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
     "product": "product | products",
     "mostRecent": "Most recent",
     "seoTitle": "Shop — All our natural rose skincare",
     "seoTitleCategory": "{category} — Rosa Beauty skincare",
-    "seoDescription": "Discover all Rosa Beauty skincare: elixirs, floral waters, body lotions and facial rituals based on natural rose. Delivery in Abidjan and across Côte d'Ivoire."
+    "seoDescription": "Discover all Rosa Beauty skincare: elixirs, floral waters, body lotions and facial rituals based on natural rose. Delivery in Abidjan and across Côte d'Ivoire.",
+    "clearSearch": "Clear search",
+    "noResultFor": "No results for “{terme}”",
+    "loadError": "The catalogue could not be loaded.",
+    "promoFilter": "You are only seeing items on sale.",
+    "featuredFilter": "You are only seeing our current selection.",
+    "seeAll": "See the whole catalogue"
   },
   "profile": {
     "quickAccount": "Quick account",

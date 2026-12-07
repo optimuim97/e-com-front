@@ -163,7 +163,15 @@
         </template>
 
         <!-- Panier -->
-        <RouterLink to="/cart" class="navbar__cart-btn" :aria-label="$t('nav.cartLabel')">
+        <!-- `data-cart-target` : la cible du vol depuis une vignette, voir
+             composables/useFlyToCart.js. Deux candidats dans le site, la barre
+             du haut et celle du bas ; le composable prend celui qui est visible. -->
+        <RouterLink
+          to="/cart"
+          class="navbar__cart-btn"
+          data-cart-target
+          :aria-label="$t('nav.cartLabel')"
+        >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
             <line x1="3" y1="6" x2="21" y2="6"/>

@@ -8,7 +8,7 @@
         {{ $t('testimonials.title') }}
       </SectionHeader>
 
-      <div class="testimonials-grid">
+      <div class="testimonials-grid" v-apparait.enfants>
         <div v-for="(t, idx) in items.slice(0, 3)" :key="t.id ?? idx" class="testimonial-card card">
           <div class="testimonial-stars">
             <span v-for="i in 5" :key="i" class="star" :class="{ 'star--off': i > (t.rating || 5) }">★</span>

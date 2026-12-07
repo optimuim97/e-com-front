@@ -49,7 +49,7 @@
           <div v-if="searching" class="pos-search-status">Recherche…</div>
           <ul v-else-if="results.length" class="pos-results">
             <li v-for="p in results" :key="p.id" class="pos-result" @click="addItem(p)">
-              <img :src="p.images?.[0]?.url || '/placeholder.png'" v-img-fallback class="pos-result__img" :alt="p.name" />
+              <img :src="p.images?.[0]?.url || REPLI_IMAGE" class="pos-result__img" :alt="p.name" />
               <div class="pos-result__info">
                 <strong>{{ p.name }}</strong>
                 <span>{{ fmt(p.price) }} · stock {{ p.stock ?? '—' }}</span>
@@ -76,7 +76,7 @@
               :title="p.stock === 0 ? 'Rupture de stock' : `Ajouter ${p.name}`"
             >
               <span class="pos-tile__img-wrap">
-                <img :src="p.images?.[0]?.url || '/placeholder.png'" v-img-fallback class="pos-tile__img" :alt="p.name" />
+                <img :src="p.images?.[0]?.url || REPLI_IMAGE" class="pos-tile__img" :alt="p.name" />
                 <span v-if="p.stock === 0" class="pos-tile__badge">Épuisé</span>
               </span>
               <span class="pos-tile__name">{{ p.name }}</span>
@@ -176,6 +176,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import api from '@/api'
 import { adminWhatsAppApi } from '@/admin/whatsapp/whatsapp.api'
+import { REPLI_IMAGE } from '@/utils/repliImage'
 
 const route = useRoute()
 

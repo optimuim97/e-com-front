@@ -14,7 +14,7 @@
       </div>
 
       <!-- Grille -->
-      <div v-else class="categories-grid">
+      <div v-else class="categories-grid" v-apparait.enfants>
         <RouterLink
           v-for="cat in categories"
           :key="cat.id"
@@ -29,7 +29,6 @@
               :alt="cat.name"
               class="category-card__img"
               loading="lazy"
-              @error="$event.target.style.display='none'"
             />
             <div v-else class="category-card__img-placeholder" :style="placeholderStyle(cat)"></div>
             <!-- Overlay dégradé au survol -->
@@ -104,11 +103,38 @@ function placeholderStyle(cat) {
   background: var(--color-bg);
 }
 
+/*
+  Une seule ligne, quel que soit le nombre de catégories.
+
+  La grille était figée à cinq colonnes. Avec six catégories, la sixième
+  tombait seule sur une deuxième ligne, étirée sur toute la largeur : une
+  catégorie deux fois plus grosse que les autres, et personne n'avait décidé
+  que c'était la plus importante.
+
+  `grid-auto-flow: column` les met toutes sur un rang et les répartit à
+  parts égales. En dessous de 170 px chacune, le rang se fait défilant
+  plutôt que d'écraser les photos — c'est déjà le geste du bandeau de
+  catégories du catalogue.
+*/
 .categories-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  /* Plafond à 260 px : à trois catégories, des colonnes en `1fr` donneraient
+     trois carrés de 420 px de côté. */
+  grid-auto-columns: minmax(170px, 260px);
+  justify-content: center;
   gap: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* Le relief du survol dépasse de la carte : sans cette marge, le défilement
+     le rognerait. */
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: none;
 }
+.categories-grid::-webkit-scrollbar { display: none; }
+.categories-grid > * { scroll-snap-align: start; }
 
 /* ── Card ── */
 .category-card {
@@ -198,6 +224,20 @@ function placeholderStyle(cat) {
   50%       { opacity: 0.5; }
 }
 
-@media (max-width: 1024px) { .categories-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 640px)  { .categories-grid { grid-template-columns: repeat(2, 1fr); } }
+/*
+  Sur téléphone, le rang déborde forcément : on le laisse défiler et on le
+  fait sortir des marges du conteneur, pour que la dernière carte soit
+  visiblement coupée par le bord de l'écran — c'est ce qui dit qu'il y en a
+  d'autres à droite. Les cartes rapetissent un peu pour qu'on en voie deux et
+  demie plutôt que deux pile.
+*/
+@media (max-width: 640px) {
+  .categories-grid {
+    grid-auto-columns: minmax(142px, 200px);
+    justify-content: start;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    scroll-padding-left: var(--space-4);
+  }
+}
 </style>

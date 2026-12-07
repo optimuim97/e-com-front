@@ -5,9 +5,10 @@
   >
     <!-- ── Zone image ── -->
     <div
+      ref="cadreEl"
       class="product-card__img-wrap"
-      @mouseenter="hovered = true"
-      @mouseleave="hovered = false"
+      @mouseenter="entrer"
+      @mouseleave="sortir"
     >
       <!-- Badges top-left -->
       <div class="product-card__badges">
@@ -26,9 +27,14 @@
       </div>
 
       <!-- Image principale -->
-      <RouterLink :to="`/products/${product.slug}`" class="product-card__img-link">
+      <RouterLink
+        :to="`/products/${product.slug}`"
+        class="product-card__img-link"
+        @click="releverLeDepart"
+      >
         <img
           v-if="cover"
+          ref="imageEl"
           :src="cover"
           :alt="product.name"
           class="product-card__img"
@@ -120,7 +126,7 @@
           @click.prevent="addToCart"
           :aria-label="$t('product.addToCart') + ' ' + product.name"
         >
-          <Transition name="swap" mode="out-in">
+          <Transition name="rb-icone" mode="out-in">
             <svg
               v-if="!added"
               key="bag"
@@ -164,6 +170,9 @@ import WishlistButton from "@/features/wishlist/WishlistButton.vue";
 import { useCurrencyStore } from "@/stores/currency";
 import * as pricing from "@/utils/pricing";
 import { isOrderable, unavailableLabelKey } from "@/utils/availability";
+import { flyToCart } from "@/composables/useFlyToCart";
+import { surDepartSurvol } from "@/composables/useProductPrefetch";
+import { memoriserDepart } from "@/composables/useTransitionImage";
 
 const props = defineProps({
   product: { type: Object, required: true },
@@ -176,6 +185,39 @@ const emit = defineEmits(["add-to-cart", "toggle-wishlist"]);
 const hovered = ref(false);
 const wishlisted = ref(props.product.wishlisted ?? false);
 const added = ref(false);
+/** L'image qui part vers le panier — voir `addToCart`. */
+const imageEl = ref(null);
+/** Le cadre de la photo : ce qui se déplace vers la fiche, bords compris. */
+const cadreEl = ref(null);
+
+/*
+  Le survol fait deux choses à la fois.
+
+  Il montre la deuxième photo du produit, comme avant ; et il va chercher la
+  fiche en arrière-plan, pour que le clic n'ait plus à attendre. Les 150 ms
+  de délai et l'économie de données sont gérées dans le compagnon.
+*/
+const survol = surDepartSurvol();
+
+function entrer() {
+  hovered.value = true;
+  survol.survoler(props.product.slug);
+}
+
+function sortir() {
+  hovered.value = false;
+  survol.quitter();
+}
+
+/*
+  Au clic, on relève où se trouve la photo.
+
+  La navigation suit son cours normalement : c'est la fiche, une fois
+  affichée, qui ramène la photo depuis cette position jusqu'à son cadre.
+*/
+function releverLeDepart() {
+  memoriserDepart(cadreEl.value, imageEl.value, props.product.slug);
+}
 
 /* Images */
 const cover = computed(() => props.product.images?.[0]?.url ?? null);
@@ -196,7 +238,14 @@ const unavailableKey = computed(() => unavailableLabelKey(props.product));
 
 function addToCart() {
   if (!orderable.value) return;
-  emit("add-to-cart", props.product);
+
+  // L'image rejoint le panier : c'est ce qui dit, sans un mot, lequel des
+  // douze articles de la grille vient d'être pris, et où il est allé. Quand
+  // le vol a lieu, le message « ajouté au panier » devient superflu — d'où le
+  // second argument.
+  const vole = flyToCart(imageEl.value);
+  emit("add-to-cart", props.product, { silencieux: vole });
+
   added.value = true;
   setTimeout(() => {
     added.value = false;
@@ -221,10 +270,21 @@ function toggleWishlist() {
   transition: all var(--transition-normal);
   cursor: pointer;
 }
-.product-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-4px);
-  border-color: var(--rose-200);
+/*
+  Le survol n'existe que pour un pointeur.
+
+  Sur un écran tactile, `:hover` reste collé après le tap : la vignette
+  touchée gardait son ombre et son image de survol jusqu'à ce qu'on en touche
+  une autre, ailleurs. Deux pixels de relief, pas quatre — une grille de
+  douze cartes qui sautent de quatre pixels au passage de la souris fatigue
+  plus qu'elle ne guide.
+*/
+@media (hover: hover) {
+  .product-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    border-color: var(--rose-200);
+  }
 }
 .product-card--featured {
   border: 2px solid var(--rose-300);
@@ -324,7 +384,19 @@ function toggleWishlist() {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.38), transparent);
   opacity: 0;
   transform: translateY(8px);
-  transition: all var(--transition-normal);
+  transition:
+    opacity var(--duree-panneau) var(--ease-sortie),
+    transform var(--duree-panneau) var(--ease-sortie);
+}
+/*
+  L'ajout rapide est un geste de souris : il se découvre au survol d'une
+  vignette, sans la quitter. Sur un écran tactile il n'y a pas de survol —
+  le voile noir et son bouton restaient affichés sur la dernière carte
+  touchée, par-dessus la photo, et faisaient doublon avec le bouton rond du
+  bas. Deux chemins pour le même geste, c'est un de trop.
+*/
+@media (hover: none) {
+  .product-card__quick-add { display: none; }
 }
 .product-card__quick-add--visible {
   opacity: 1;
@@ -453,8 +525,9 @@ function toggleWishlist() {
 
 /* ── Bouton panier ── */
 .product-card__cart-btn {
-  width: 40px;
-  height: 40px;
+  position: relative;
+  width: var(--cible-doigt);
+  height: var(--cible-doigt);
   border-radius: 50%;
   background: var(--rose-50);
   border: 1.5px solid var(--rose-200);
@@ -462,20 +535,34 @@ function toggleWishlist() {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--transition-normal);
+  transition:
+    background var(--duree-survol) var(--ease-sortie),
+    border-color var(--duree-survol) var(--ease-sortie),
+    color var(--duree-survol) var(--ease-sortie),
+    transform 160ms var(--ease-sortie),
+    box-shadow var(--duree-survol) var(--ease-sortie);
   flex-shrink: 0;
 }
-.product-card__cart-btn:hover {
-  background: var(--rose-500);
-  border-color: var(--rose-500);
-  color: #fff;
-  transform: scale(1.08);
-  box-shadow: var(--shadow-rose);
+@media (hover: hover) {
+  .product-card__cart-btn:hover {
+    background: var(--rose-500);
+    border-color: var(--rose-500);
+    color: #fff;
+    transform: scale(1.06);
+    box-shadow: var(--shadow-rose);
+  }
+}
+/* Le bouton s'enfonce sous le doigt, puis revient : c'est le seul endroit où
+   la courbe dépasse un peu, parce qu'on relâche un ressort. */
+.product-card__cart-btn:active {
+  transform: scale(0.96);
+  transition-duration: 80ms;
 }
 .product-card__cart-btn--added {
   background: var(--rose-500);
   border-color: var(--rose-500);
   color: #fff;
+  animation: rb-pose 260ms var(--ease-ressort);
 }
 .product-card__cart-btn--out {
   opacity: 0.35;
@@ -483,20 +570,13 @@ function toggleWishlist() {
   pointer-events: none;
 }
 
-/* ── Transition icône panier ↔ check ── */
-.swap-enter-active,
-.swap-leave-active {
-  transition: all 0.18s;
-}
-.swap-enter-from {
-  opacity: 0;
-  transform: scale(0.5) rotate(20deg);
-}
-.swap-leave-to {
-  opacity: 0;
-  transform: scale(0.5) rotate(-20deg);
-}
+/*
+  ── Transition icône panier ↔ check ──
 
+  Fondu, échelle et flou — pas de rotation. Un picto qui pivote en changeant
+  d'état attire l'attention sur le mouvement ; le même qui se dénoue d'un flou
+  se lit comme un seul objet qui change de forme, ce qu'il est.
+*/
 /* ── Mobile : ne garder que l'essentiel ── */
 @media (max-width: 767px) {
   .product-card__info {
@@ -533,9 +613,20 @@ function toggleWishlist() {
   .product-card__price-old {
     font-size: 0.6875rem;
   }
+  /*
+    Le bouton se voit à 36 px pour laisser la place au prix, mais se touche à
+    44 : la zone sensible déborde de quatre pixels tout autour. Ce qui se vise
+    au doigt n'est pas ce qui se voit à l'œil.
+  */
   .product-card__cart-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
+  }
+  .product-card__cart-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
   }
   /* Badges + wishlist : un peu plus compacts */
   .product-card__badges {

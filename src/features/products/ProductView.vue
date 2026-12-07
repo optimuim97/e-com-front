@@ -27,8 +27,17 @@
       <div class="product-grid">
         <!-- Gallery -->
         <div class="product-gallery">
-          <div class="product-gallery__main">
-            <img :src="activeImage" :alt="product.name" class="product-gallery__img" />
+          <div class="product-gallery__main" ref="cadreEl">
+            <!-- `:key` : changer de vignette recrée la balise, donc rejoue
+                 le dévoilement. Sans elle, seule la source changerait et la
+                 nouvelle photo apparaîtrait d'un coup. -->
+            <img
+              ref="imageEl"
+              :key="activeImage"
+              :src="activeImage"
+              :alt="product.name"
+              class="product-gallery__img"
+            />
             <span v-if="discountBadge" class="product-gallery__discount badge badge-rose">
               {{ discountBadge }}
             </span>
@@ -123,9 +132,14 @@
           </div>
 
           <!--
-            Disponibilité en ligne, décidée par le serveur. Trois cas : se vend
+            Disponibilité en ligne, décidée par le serveur. Quatre cas : se vend
             (avec le nombre quand il est limité), quota de la semaine atteint
-            (« de retour lundi » — la marchandise existe), réserve vide.
+            (« de retour lundi » — la marchandise existe), engagement de
+            l'opération épuisé (qui ne revient pas lundi, lui), réserve vide.
+
+            La phrase d'explication suit la même source que le badge : elle
+            était écrite en dur sur la semaine, et une opération épuisée
+            annonçait donc un retour que rien ne permettait de tenir.
           -->
           <p class="product-info__stock"
             :class="orderable ? 'product-info__stock--ok' : 'product-info__stock--ko'">
@@ -137,14 +151,31 @@
               {{ $t('product.outOfStock') }}
             </template>
             <template v-else>
-              {{ $t(unavailableKey) }} · {{ $t('product.quotaReachedHint') }}
+              {{ $t(unavailableKey) }}<template v-if="unavailableHint"> · {{ $t(unavailableHint) }}</template>
             </template>
+          </p>
+
+          <!--
+            Délai annoncé par l'opération en cours. Affiché sous la
+            disponibilité, et seulement quand l'opération en annonce un : le
+            reste du temps, c'est le délai habituel de la boutique qui
+            s'applique, et le répéter ici n'apprendrait rien.
+          -->
+          <p v-if="promoLeadTimeKey" class="product-info__lead-time">
+            <TruckIcon class="w-4 h-4" />
+            <span>{{ $t(promoLeadTimeKey, { count: promoLeadTime }) }}</span>
           </p>
 
           <!-- Actions -->
           <div class="product-info__actions">
-            <button @click="addToCart" :disabled="!orderable || cartLoading"
-              class="btn btn-primary btn-lg product-info__cta">
+            <!-- `ctaEl` : tant que ce bouton est à l'écran, le panier
+                 flottant s'efface — voir composables/usePrimaryAction.js. -->
+            <button
+              ref="ctaEl"
+              :disabled="!orderable || cartLoading"
+              class="btn btn-primary btn-lg product-info__cta"
+              @click="addToCart"
+            >
               <span v-if="cartLoading" class="product-info__spinner"></span>
               <span v-else>{{ $t('product.addToCartWithPrice', { price: formatPrice(sellingPrice * qty) }) }}</span>
             </button>
@@ -305,21 +336,25 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useCurrencyStore } from '@/stores/currency'
 import { useRoute, RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import api from '@/api'
-import { MinusIcon, PlusIcon, SparklesIcon } from '@heroicons/vue/24/outline'
+import { MinusIcon, PlusIcon, SparklesIcon, TruckIcon } from '@heroicons/vue/24/outline'
 import * as pricing from '@/utils/pricing'
 import { useCartStore } from '@/features/cart/cart.store'
+import { flyToCart } from '@/composables/useFlyToCart'
+import { usePrimaryAction } from '@/composables/usePrimaryAction'
+import { ficheDejaLa, prechargerProduit } from '@/composables/useProductPrefetch'
+import { jouerArrivee } from '@/composables/useTransitionImage'
 import { useAuthStore } from '@/features/auth/auth.store'
 import StarRating from '@/features/reviews/StarRating.vue'
 import { reviewApi } from '@/features/reviews/review.api'
 import WishlistButton from '@/features/wishlist/WishlistButton.vue'
 import ProductCard from '@/components/shop/ProductCard.vue'
 import { useSeo, productJsonLd, breadcrumbJsonLd } from '@/composables/useSeo'
-import { isOrderable, unavailableLabelKey, maxQuantity } from '@/utils/availability'
+import { isOrderable, unavailableLabelKey, unavailableHintKey, maxQuantity, promoLeadTimeDays } from '@/utils/availability'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -367,8 +402,23 @@ const referencePrice = computed(() => pricing.referencePrice(product.value))
 const discountBadge  = computed(() => pricing.discountBadge(product.value))
 
 /* Disponibilité en ligne : voir utils/availability. */
-const orderable      = computed(() => isOrderable(product.value))
-const unavailableKey = computed(() => unavailableLabelKey(product.value))
+const orderable       = computed(() => isOrderable(product.value))
+const unavailableKey  = computed(() => unavailableLabelKey(product.value))
+const unavailableHint = computed(() => unavailableHintKey(product.value))
+
+/*
+ * Délai annoncé pendant l'opération. Trois libellés plutôt qu'un pluriel :
+ * « sous 0 jours » ne veut rien dire, et « le jour même » est précisément ce
+ * que la boutique veut pouvoir promettre.
+ */
+const promoLeadTime = computed(() => promoLeadTimeDays(product.value))
+const promoLeadTimeKey = computed(() => {
+  const jours = promoLeadTime.value
+  if (jours === null) return null
+  if (jours === 0) return 'product.promoLeadTimeSameDay'
+  if (jours === 1) return 'product.promoLeadTimeOneDay'
+  return 'product.promoLeadTime'
+})
 const maxQty         = computed(() => maxQuantity(product.value))
 
 // Une fiche rechargée avec moins de vendable qu'avant ne doit pas garder une
@@ -476,30 +526,108 @@ async function submitReview() {
   }
 }
 
-async function fetchProduct() {
-  loading.value = true
-  error.value = false
-  try {
-    const { data } = await api.get(`/products/${route.params.slug}`)
-    product.value = data.data ?? data
-    const imgs = product.value.images?.map(i => i.url ?? i) ?? []
-    if (imgs.length) activeImage.value = imgs[0]
-    else if (product.value.image) activeImage.value = product.value.image
-    product.value.images = imgs
-    if (product.value.variants?.length) {
-      selectedVariant.value = product.value.variants[0].id
-    }
-  } catch {
-    error.value = true
-  } finally {
-    loading.value = false
+/** Le cadre carré de la photo : c'est lui que la vignette rejoint. */
+const cadreEl = ref(null)
+
+/**
+ * Range la réponse du serveur dans l'état de la page.
+ *
+ * Appelée deux fois pour une même fiche — une sur le cache, une sur la
+ * vérification — elle ne doit pas défaire entre-temps ce que l'utilisateur
+ * a choisi : la vignette qu'il a cliquée, la contenance qu'il a sélectionnée.
+ * D'où les deux « si ce choix n'existe plus » ci-dessous, qui remettent le
+ * défaut seulement quand il le faut — au changement de produit, notamment,
+ * où la contenance précédente n'avait plus rien à voir.
+ */
+function poser(fiche) {
+  const imgs = fiche.images?.map(i => i.url ?? i) ?? []
+  fiche.images = imgs
+  product.value = fiche
+
+  const disponibles = imgs.length ? imgs : (fiche.image ? [fiche.image] : [])
+  if (disponibles.length && !disponibles.includes(activeImage.value)) {
+    activeImage.value = disponibles[0]
+  }
+
+  const variantes = fiche.variants ?? []
+  if (variantes.length && !variantes.some(v => v.id === selectedVariant.value)) {
+    selectedVariant.value = variantes[0].id
   }
 }
 
+/*
+  La fiche s'affiche d'abord, se vérifie ensuite.
+
+  Quand le survol de la vignette a déjà ramené la fiche, on la pose tout de
+  suite : le clic tombe sur une page faite, pas sur un chargeur. Mais un prix
+  ou un stock a pu changer entre-temps, alors on redemande au serveur en
+  silence et on corrige sans bruit si besoin — montrer vite ne dispense pas
+  de montrer juste.
+*/
+async function fetchProduct() {
+  const slug = route.params.slug
+  const connue = ficheDejaLa(slug)
+
+  // ── Déjà en mémoire : on affiche, puis on vérifie ──
+  if (connue) {
+    poser({ ...connue })
+    loading.value = false
+    error.value = false
+    await nextTick()
+    jouerArrivee(cadreEl.value, slug)
+
+    try {
+      const { data } = await api.get(`/products/${slug}`)
+      if (route.params.slug === slug) poser(data.data ?? data)
+    } catch {
+      // Une fiche déjà à l'écran ne disparaît pas parce que la vérification
+      // a échoué : ce qu'on montre reste ce qu'on avait.
+    }
+    return
+  }
+
+  // ── Pas en mémoire : on attend, mais on n'appelle pas deux fois ──
+  //
+  // `prechargerProduit` rend la requête que le survol a déjà lancée si elle
+  // est encore en vol. Sans ça, cliquer avant la fin du préchargement postait
+  // une deuxième requête identique — et c'est précisément le cas le plus
+  // fréquent, puisqu'on clique vite.
+  loading.value = true
+  error.value = false
+
+  const fiche = await prechargerProduit(slug)
+  if (route.params.slug !== slug) return
+
+  if (fiche) {
+    poser({ ...fiche })
+    await nextTick()
+    jouerArrivee(cadreEl.value, slug)
+  } else {
+    error.value = true
+  }
+  loading.value = false
+}
+
+/** La photo de la fiche, pour l'envoyer vers le panier. */
+const imageEl = ref(null)
+
+/** Le bouton principal de la page, surveillé par le panier flottant. */
+const ctaEl = ref(null)
+usePrimaryAction(ctaEl)
+
 async function addToCart() {
   cartLoading.value = true
+
+  // Le vol part avant l'appel, pas apres : le geste repond au clic, la
+  // confirmation repond au serveur. Si le serveur refuse, le compteur
+  // revient en arriere et le toast d'erreur le dit.
+  const vole = flyToCart(imageEl.value)
+
   try {
-    await cartStore.add(product.value.id, qty.value, selectedVariant.value, { snapshot: product.value })
+    await cartStore.add(product.value.id, qty.value, selectedVariant.value, {
+      snapshot: product.value,
+      silent: vole,
+    })
     cartSuccess.value = true
     setTimeout(() => { cartSuccess.value = false }, 3000)
   } finally {
@@ -606,10 +734,36 @@ watch(() => route.params.slug, () => {
   background: linear-gradient(145deg, var(--rose-50), var(--cream-100));
   box-shadow: var(--shadow-sm);
 }
+/*
+  La photo se découvre derrière un masque, de haut en bas.
+
+  Elle fait la moitié de l'écran : apparue d'un bloc, elle fait sauter la
+  page ; révélée en un quart de seconde, elle se pose. Le masque est un
+  dégradé qui descend, pas un fondu — on voit le produit se découvrir, et
+  c'est encore lui qu'on regarde pendant qu'il arrive.
+
+  Rejouée à chaque changement de vignette, grâce à la clé posée sur la balise
+  dans le gabarit.
+*/
 .product-gallery__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: pv-devoile var(--duree-dialogue) var(--ease-entree);
+}
+@keyframes pv-devoile {
+  from {
+    opacity: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 0%, transparent 18%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 0%, transparent 18%, transparent 100%);
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 100%, transparent 118%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 100%, transparent 118%, transparent 100%);
+    transform: none;
+  }
 }
 .product-gallery__discount {
   position: absolute;
@@ -765,7 +919,10 @@ watch(() => route.params.slug, () => {
   padding: 4px;
   width: fit-content;
 }
+/* 32 px à l'œil, 44 au doigt : la zone sensible déborde vers le haut et le
+   bas, où il n'y a rien d'autre à toucher. */
 .product-info__qty-btn {
+  position: relative;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -775,12 +932,24 @@ watch(() => route.params.slug, () => {
   color: var(--gray-600);
   transition: all var(--transition-fast);
 }
-.product-info__qty-btn:hover { background: var(--rose-50); color: var(--rose-500); }
+.product-info__qty-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.product-info__qty-btn:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 80ms;
+}
+@media (hover: hover) {
+  .product-info__qty-btn:hover { background: var(--rose-50); color: var(--rose-500); }
+}
 .product-info__qty-value {
   min-width: 32px;
   text-align: center;
   font-weight: 600;
   color: var(--gray-800);
+  font-variant-numeric: tabular-nums;
 }
 
 .product-info__stock {
@@ -796,6 +965,18 @@ watch(() => route.params.slug, () => {
 .product-info__stock--ok .product-info__stock-dot { background: #22c55e; }
 .product-info__stock--ko { color: #b91c1c; }
 .product-info__stock--ko .product-info__stock-dot { background: #ef4444; }
+
+/* Le délai de l'opération est une information, pas une alerte : même taille
+   que la disponibilité, ton neutre. */
+.product-info__lead-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: 0.8125rem;
+  color: var(--gray-600, #52525b);
+}
+.product-info__lead-time svg { flex-shrink: 0; }
 
 .product-info__actions {
   display: flex;

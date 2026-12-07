@@ -56,6 +56,7 @@ import { useCartStore } from '@/features/cart/cart.store'
 import { useCurrencyStore } from '@/stores/currency'
 import { useSettingsStore } from '@/stores/settings'
 import QuickOrderModal from '@/features/checkout/QuickOrderModal.vue'
+import { actionPrincipaleVisible } from '@/composables/usePrimaryAction'
 
 const route     = useRoute()
 const cartStore = useCartStore()
@@ -82,10 +83,16 @@ const HIDDEN_ROUTES = new Set([
   'profile',        // espace compte → pas de contexte commercial
 ])
 
+/*
+  Le raccourci ne sert que là où aucun chemin vers le panier n'est visible.
+  Sur la fiche produit, il se posait par-dessus « Ajouter au panier » : le
+  bouton qu'il recouvrait était celui qu'il prétendait remplacer.
+*/
 const isVisible = computed(() =>
   settings.floatingCartEnabled &&
   itemCount.value > 0 &&
   !dismissed.value &&
+  !actionPrincipaleVisible.value &&
   !HIDDEN_ROUTES.has(route.name)
 )
 </script>

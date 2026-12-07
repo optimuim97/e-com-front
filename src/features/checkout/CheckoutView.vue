@@ -492,7 +492,7 @@
           <ul class="co-summary__items">
             <li v-for="item in cartStore.items" :key="item.id" class="co-summary__item">
               <div class="co-summary__item-img">
-                <img v-if="item.product?.images?.[0]?.url" :src="item.product.images[0].url" :alt="item.product?.name" @error="e => e.target.style.display='none'" />
+                <img v-if="item.product?.images?.[0]?.url" :src="item.product.images[0].url" :alt="item.product?.name" />
                 <span v-else><FlowerMark /></span>
               </div>
               <div class="co-summary__item-info">
