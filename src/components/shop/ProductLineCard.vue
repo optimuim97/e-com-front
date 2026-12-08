@@ -65,7 +65,12 @@
 
       <div v-if="displayPrice > 0" class="pl-card__price-row">
         <span class="pl-card__price-label">Le pack complet</span>
-        <span class="pl-card__price">{{ formatPrice(displayPrice) }}</span>
+        <span class="pl-card__prices">
+          <span v-if="prixAvant" class="pl-card__price-was">{{ formatPrice(prixAvant) }}</span>
+          <span class="pl-card__price" :class="{ 'pl-card__price--promo': prixAvant }">
+            {{ formatPrice(displayPrice) }}
+          </span>
+        </span>
       </div>
       <span class="pl-card__cta">
         Découvrir
@@ -114,11 +119,27 @@ const reste = computed(() => Math.max(0, composition.value.length - MAX_COMPOSIT
 const mosaique = computed(() =>
   composition.value.filter(article => article.image).slice(0, 4))
 
-// Prix de la gamme = prix kit s'il est défini, sinon la somme des prix
-// des produits composants (items_total, calculé côté serveur).
+// Prix de la gamme = prix kit s'il est défini, sinon la somme de ce que la
+// cliente paie pour les composants (items_total, remises comprises, calculé
+// côté serveur).
 const displayPrice = computed(() =>
   Number(props.line.price) || Number(props.line.items_total) || 0
 )
+
+/*
+ * Le prix d'avant remise, à barrer — rien si le pack n'est pas remisé.
+ *
+ * Seulement quand le prix affiché vient de la somme des composants : un prix
+ * kit saisi à la main n'est pas une remise sur cette somme, et le barrer
+ * annoncerait une économie que la boutique n'a pas décidée.
+ */
+const prixAvant = computed(() => {
+  if (Number(props.line.price)) return 0
+
+  const avant = Number(props.line.items_total_before) || 0
+
+  return avant > displayPrice.value ? avant : 0
+})
 
 function formatPrice(val) {
   return useCurrencyStore().format(val ?? 0)
@@ -349,6 +370,17 @@ function formatPrice(val) {
    avec des compositions de longueurs différentes auraient sinon quatre prix à
    quatre hauteurs. */
 .pl-card__price-row { margin-top: auto; }
+.pl-card__prices {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.pl-card__price-was {
+  font-size: 0.78rem;
+  color: var(--color-text-muted, #8a8a8a);
+  text-decoration: line-through;
+}
+.pl-card__price--promo { color: var(--color-primary, #e8336d); }
 .pl-card__price {
   font-family: var(--font-sans);
   font-size: 1.125rem;

@@ -43,7 +43,12 @@
           <!-- Prix : kit s'il est défini, sinon somme des composants -->
           <div v-if="heroPrice > 0" class="line-hero__price-wrap">
             <span class="line-hero__price-label">{{ $t('productLines.fullRange') }}</span>
-            <span class="line-hero__price">{{ formatPrice(heroPrice) }}</span>
+            <span class="line-hero__price-row">
+              <span v-if="heroPriceBefore" class="line-hero__price-was">
+                {{ formatPrice(heroPriceBefore) }}
+              </span>
+              <span class="line-hero__price">{{ formatPrice(heroPrice) }}</span>
+            </span>
           </div>
 
           <button
@@ -95,7 +100,10 @@
           </div>
           <div class="kit-card__info">
             <span class="kit-card__name">{{ p.name }}</span>
-            <span v-if="p.price" class="kit-card__price">{{ formatPrice(p.price) }}</span>
+            <span v-if="prixPaye(p)" class="kit-card__price">
+              <span v-if="prixBarre(p)" class="kit-card__price-was">{{ formatPrice(prixBarre(p)) }}</span>
+              {{ formatPrice(prixPaye(p)) }}
+            </span>
           </div>
           <svg class="kit-card__ext" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </a>
@@ -133,6 +141,7 @@ import { useCartStore } from '@/features/cart/cart.store'
 import { useCurrencyStore } from '@/stores/currency'
 import { useToast } from 'vue-toastification'
 import api from '@/api'
+import { sellingPrice, referencePrice } from '@/utils/pricing'
 
 const { t }     = useI18n()
 const route     = useRoute()
@@ -155,10 +164,39 @@ const compositionProducts = computed(() =>
 )
 const cartableProducts = computed(() => compositionProducts.value)
 
-// Somme des prix unitaires des produits composants
-const itemsTotal = computed(() =>
-  compositionProducts.value.reduce((sum, p) => sum + (Number(p.price) || 0), 0)
-)
+/*
+ * Les totaux viennent du serveur (`items_total`, remises comprises, et
+ * `items_total_before` avant remise) et non d'une addition refaite ici.
+ *
+ * Avant, la page additionnait `price` : un pack dont les composants étaient
+ * remisés s'affichait au plein tarif, alors que le panier facturait bien la
+ * remise. Deux additions finissent toujours par diverger, et celle-ci portait
+ * le prix d'un pack. Le repli sur une somme locale sert aux charges
+ * partielles, où le serveur n'a pas renvoyé les totaux.
+ */
+const itemsTotal = computed(() => {
+  const duServeur = Number(line.value?.items_total) || 0
+  if (duServeur > 0) return duServeur
+
+  return compositionProducts.value.reduce((sum, p) => sum + prixPaye(p), 0)
+})
+
+const itemsTotalBefore = computed(() => {
+  const duServeur = Number(line.value?.items_total_before) || 0
+  if (duServeur > 0) return duServeur
+
+  return compositionProducts.value.reduce((sum, p) => sum + (prixBarre(p) || prixPaye(p)), 0)
+})
+
+/** Ce que la cliente paie pour ce composant. */
+function prixPaye(product) {
+  return sellingPrice(product)
+}
+
+/** Le prix à barrer pour ce composant, ou 0 s'il n'est pas remisé. */
+function prixBarre(product) {
+  return referencePrice(product) || 0
+}
 // Économie = somme individuelle - prix gamme (>0 seulement si la gamme est moins chère)
 const savings = computed(() => {
   if (!line.value?.price || !itemsTotal.value) return 0
@@ -170,6 +208,19 @@ const savings = computed(() => {
 const heroPrice = computed(() =>
   Number(line.value?.price) || itemsTotal.value || 0
 )
+
+/*
+ * Le prix d'avant remise, barré — rien si le pack n'est pas remisé.
+ *
+ * Pas de barré quand un prix kit est saisi : ce n'est pas une remise sur la
+ * somme des composants, et le barrer annoncerait une économie que la boutique
+ * n'a pas décidée.
+ */
+const heroPriceBefore = computed(() => {
+  if (Number(line.value?.price)) return 0
+
+  return itemsTotalBefore.value > heroPrice.value ? itemsTotalBefore.value : 0
+})
 
 function avatarStyle(p) {
   const color = line.value?.color_hex ?? '#E8336D'
@@ -346,6 +397,22 @@ onMounted(async () => {
   backdrop-filter: blur(8px);
   border: 1.5px solid rgba(255,255,255,.25);
   border-radius: var(--radius-xl);
+}
+.line-hero__price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.line-hero__price-was {
+  font-size: 0.95rem;
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+.kit-card__price-was {
+  margin-right: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--color-text-muted, #8a8a8a);
+  text-decoration: line-through;
 }
 .line-hero__price-label {
   font-size: 0.75rem;
