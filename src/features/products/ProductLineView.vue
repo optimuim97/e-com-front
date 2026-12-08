@@ -400,9 +400,11 @@ onMounted(async () => {
 }
 .line-hero__price-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.15rem 0.5rem;
 }
+.line-hero__price-row > * { white-space: nowrap; }
 .line-hero__price-was {
   font-size: 0.95rem;
   opacity: 0.7;

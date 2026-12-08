@@ -355,12 +355,16 @@ function formatPrice(val) {
 .pl-card__price-row {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
   margin-top: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px dashed var(--cream-200);
 }
 .pl-card__price-label {
+  /* Elle cède la place : c'est le montant qui doit rester entier. */
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 0.6875rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -370,17 +374,34 @@ function formatPrice(val) {
    avec des compositions de longueurs différentes auraient sinon quatre prix à
    quatre hauteurs. */
 .pl-card__price-row { margin-top: auto; }
+
+/*
+ * Les deux montants l'un au-dessus de l'autre, calés à droite.
+ *
+ * Côte à côte, « 44 500 F CFA » barré puis « 35 000 F CFA » demandait plus de
+ * place que la carte n'en a une fois l'étiquette posée : le prix promo sortait
+ * du cadre et se faisait couper. Empilés, chaque ligne tient toute seule, quel
+ * que soit le nombre de chiffres ou la longueur du sigle monétaire.
+ */
 .pl-card__prices {
   display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  min-width: 0;
+  line-height: 1.2;
+}
+/* Un montant ne se coupe jamais en deux : il déborderait moins mais se lirait mal. */
+.pl-card__price-was,
+.pl-card__prices .pl-card__price {
+  white-space: nowrap;
 }
 .pl-card__price-was {
-  font-size: 0.78rem;
-  color: var(--color-text-muted, #8a8a8a);
+  font-size: 0.75rem;
+  color: var(--gray-400);
   text-decoration: line-through;
 }
-.pl-card__price--promo { color: var(--color-primary, #e8336d); }
+.pl-card__price--promo { color: var(--rose-600); }
 .pl-card__price {
   font-family: var(--font-sans);
   font-size: 1.125rem;
