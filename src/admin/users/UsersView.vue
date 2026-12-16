@@ -102,7 +102,9 @@
                 >
                   <ClockIcon class="w-4 h-4" />
                 </RouterLink>
+                <!-- RG-001 : le staff corrige une cliente (customers.edit), pas un compte de l'équipe. -->
                 <button
+                  v-if="canEdit(user)"
                   @click="openEdit(user)"
                   class="icon-btn icon-btn--edit"
                   aria-label="Modifier"
@@ -157,13 +159,13 @@
                   placeholder="Jean Dupont"
                 />
               </div>
-              <div>
+              <div v-if="fullEdit">
                 <label class="label">Email *</label>
                 <input
                   v-model="form.email"
                   type="email"
                   class="input"
-                  required
+                  :required="fullEdit"
                   placeholder="jean@exemple.com"
                 />
               </div>
@@ -176,7 +178,7 @@
                   placeholder="+225 07 00 00 00 00"
                 />
               </div>
-              <div>
+              <div v-if="fullEdit">
                 <!--
                   Laissé vide, il se déduit du nom : « Sidik Ouattara » donne
                   « souattara ». C'est ce que saisit un livreur qui n'a pas
@@ -191,9 +193,9 @@
                   placeholder="déduit du nom si vide"
                 />
               </div>
-              <div>
+              <div v-if="fullEdit">
                 <label class="label">Rôle *</label>
-                <select v-model="form.role" class="input" required>
+                <select v-model="form.role" class="input" :required="fullEdit">
                   <option value="customer">Client</option>
                   <option value="livreur">Livreur</option>
                   <option value="staff">Staff</option>
@@ -201,7 +203,7 @@
                   <option value="admin">Admin</option>
                 </select>
               </div>
-              <div class="modal__full">
+              <div v-if="fullEdit" class="modal__full">
                 <label class="label">
                   {{
                     editingUser
@@ -294,7 +296,22 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+/**
+ * @page Utilisateurs
+ * @url /admin/users
+ * @vue-route admin.users
+ * @description Liste des comptes (clients, livreurs, équipe) ; création, modification et suppression réservées à l'administration.
+ * @access Staff ou administrateur avec le droit customers.view (middleware auth:sanctum, role:admin|staff)
+ *
+ * @api admin.users.index        GET    /api/admin/users        → au chargement, au changement de filtre, de page et après chaque enregistrement
+ * @api admin.users.store        POST   /api/admin/users        → bouton « Créer » du formulaire (administrateur)
+ * @api admin.users.update       PUT    /api/admin/users/{id}   → bouton « Enregistrer » du formulaire (nom et téléphone seuls sans users.edit)
+ * @api admin.users.destroy      DELETE /api/admin/users/{id}   → bouton « Supprimer » de la confirmation (administrateur)
+ * @api admin.permissions.index  GET    /api/admin/permissions  → au chargement, pour l'administrateur (permissions directes)
+ *
+ * @business-rule RG-001
+ */
+import { ref, reactive, computed, onMounted } from "vue";
 import { usePersistedRef } from "@/admin/utils/persistedFilters";
 import { RouterLink } from "vue-router";
 import {
@@ -304,7 +321,8 @@ import {
   XMarkIcon,
   ClockIcon,
 } from "@heroicons/vue/24/outline";
-import api from "@/api";
+import { fetchUsers as apiFetchUsers, createUser, updateUser, deleteUser } from "@/api/users";
+import { fetchPermissions } from "@/api/permissions";
 import AdminPagination from "@/admin/components/AdminPagination.vue";
 import { readPagination } from "@/admin/utils/pagination";
 import { useAuthStore } from "@/features/auth/auth.store";
@@ -318,6 +336,14 @@ const search = usePersistedRef("users.search", "");
 const roleFilter = usePersistedRef("users.role", "");
 const pagination = ref({});
 const page = ref(1);
+
+/* RG-001 : sans users.edit (le staff), seuls nom et téléphone d'une cliente se corrigent ;
+   le serveur refuse tout autre champ. */
+const fullEdit = computed(() => auth.can("users.edit"));
+function canEdit(user) {
+  if (fullEdit.value) return true;
+  return auth.can("customers.edit") && (user.roles ?? []).every((r) => r === "customer");
+}
 
 /* ── Modal state ── */
 const showModal = ref(false);
@@ -343,7 +369,7 @@ const groupedPermissions = ref([]);
 async function loadPermissions() {
   if (!auth.isAdmin) return;
   try {
-    const { data } = await api.get("/admin/permissions");
+    const { data } = await fetchPermissions();
     allPermissions.value = data.list;
     groupedPermissions.value = data.grouped;
   } catch {}
@@ -370,7 +396,7 @@ async function fetchUsers() {
     const params = { page: page.value };
     if (search.value) params.search = search.value;
     if (roleFilter.value) params.role = roleFilter.value;
-    const { data } = await api.get("/admin/users", { params });
+    const { data } = await apiFetchUsers(params);
     users.value = data.data;
     pagination.value = readPagination(data);
   } finally {
@@ -418,21 +444,22 @@ async function saveUser() {
   saving.value = true;
   formError.value = "";
   try {
-    const payload = {
-      name: form.name,
-      email: form.email,
-      phone: form.phone || null,
-      username: form.username || null,
-      role: form.role,
-    };
-    if (form.password) payload.password = form.password;
-    if (editingUser.value && auth.isAdmin) payload.permissions = form.permissions;
+    const payload = { name: form.name, phone: form.phone || null };
+    if (fullEdit.value) {
+      Object.assign(payload, {
+        email: form.email,
+        username: form.username || null,
+        role: form.role,
+      });
+      if (form.password) payload.password = form.password;
+      if (editingUser.value && auth.isAdmin) payload.permissions = form.permissions;
+    }
 
     if (editingUser.value) {
-      await api.put(`/admin/users/${editingUser.value.id}`, payload);
+      await updateUser(editingUser.value.id, payload);
     } else {
       payload.password = form.password;
-      await api.post("/admin/users", payload);
+      await createUser(payload);
     }
     closeModal();
     fetchUsers();
@@ -454,7 +481,7 @@ function confirmDelete(user) {
 async function doDelete() {
   saving.value = true;
   try {
-    await api.delete(`/admin/users/${deleteTarget.value.id}`);
+    await deleteUser(deleteTarget.value.id);
     deleteTarget.value = null;
     fetchUsers();
   } catch (e) {

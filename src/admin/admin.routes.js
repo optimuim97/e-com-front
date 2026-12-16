@@ -29,7 +29,7 @@ export default {
     // que fixer la remise.
     { path: 'promotions/:id/stock',          name: 'admin.promo-stock',            meta: { permission: 'promotions.view' },      component: () => import('./promotions/PromoStockView.vue') },
     { path: 'coupons',                      name: 'admin.coupons',                meta: { permission: 'coupons.view' },         component: () => import('./coupons/CouponsView.vue') },
-    { path: 'users',                        name: 'admin.users',                  meta: { permission: 'customers.view' },       component: () => import('./users/UsersView.vue') },
+    { path: 'users',                        name: 'admin.users',                  meta: { title: 'Utilisateurs', permission: 'customers.view' },       component: () => import('./users/UsersView.vue') },
     { path: 'roles',                        name: 'admin.roles',                  meta: { permission: 'roles.view' },           component: () => import('./roles/RolesView.vue') },
     { path: 'permissions',                  name: 'admin.permissions',            meta: { permission: 'permissions.view' },     component: () => import('./permissions/PermissionsView.vue') },
     { path: 'journal',                      name: 'admin.activity',               meta: { permission: 'activity.view' },        component: () => import('./activity/ActivityView.vue') },

@@ -10,13 +10,37 @@
           Tableau de bord de l'opération<span v-if="operation"> — {{ operation.name }}</span>
         </h1>
         <p class="page-header__sub">
-          Ce que la boutique accepte de vendre <strong>en ligne</strong> pendant
-          cette opération. Le reste du stock demeure disponible au comptoir, qui
-          n'est jamais plafonné. Un article sans quantité saisie n'est pas
-          plafonné — il se vend dans la limite du stock.
+          Ce que la boutique vend <strong>en ligne</strong> pendant cette
+          opération, ce qu'elle en a tiré, et ce que chaque extraction a
+          emporté.
         </p>
       </div>
     </div>
+
+    <!--
+      Trois questions, trois onglets. Tout empiler sur une page donnait un écran
+      de plusieurs mètres où la saisie des engagements — la seule chose à
+      décider ici — finissait sous les chiffres qu'on ne consulte qu'après coup.
+      L'onglet vit dans l'adresse : il survit au rafraîchissement, et la gérante
+      peut garder les statistiques ouvertes dans un second onglet du navigateur
+      pendant qu'elle travaille le stock.
+    -->
+    <nav class="promo-stock__onglets" role="tablist" aria-label="Vue de l'opération">
+      <button
+        v-for="o in ONGLETS"
+        :key="o.cle"
+        class="promo-stock__onglet"
+        :class="{ 'promo-stock__onglet--actif': onglet === o.cle }"
+        role="tab"
+        :aria-selected="onglet === o.cle"
+        @click="allerA(o.cle)"
+      >
+        {{ o.nom }}
+      </button>
+    </nav>
+
+    <!-- ── Pilotage : les chiffres du jour et la saisie des engagements ── -->
+    <template v-if="onglet === 'pilotage'">
 
     <!--
       Le bandeau de chiffres et la liste des commandes vivent dans un
@@ -142,14 +166,36 @@
 
     <p v-if="messageErreur" class="promo-stock__erreur">{{ messageErreur }}</p>
 
+    </template>
+
+    <!--
+      Les deux autres onglets sont montés à la première ouverture puis gardés
+      en vie : un `v-if` seul les aurait démontés à chaque aller-retour, et
+      chaque retour aurait relancé les requêtes et perdu la tranche dépliée.
+    -->
+    <PromoStatsPanel
+      v-if="vus.has('statistiques')"
+      v-show="onglet === 'statistiques'"
+      :promotion-id="route.params.id"
+    />
+
+    <PromoExtractionsPanel
+      v-if="vus.has('extractions')"
+      v-show="onglet === 'extractions'"
+      :promotion-id="route.params.id"
+    />
+
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import api from '@/api'
 import PromoOrdersPanel from './PromoOrdersPanel.vue'
+import PromoStatsPanel from './PromoStatsPanel.vue'
+import PromoExtractionsPanel from './PromoExtractionsPanel.vue'
+import { useAuthStore } from '@/features/auth/auth.store'
 
 /*
  * Une seule colonne se saisit : la quantité engagée. Le vendu, le réservé et
@@ -161,7 +207,48 @@ import PromoOrdersPanel from './PromoOrdersPanel.vue'
  * décrivent la même décision, et les séparer en deux écrans aurait obligé la
  * gérante à saisir deux fois pour un seul article.
  */
-const route = useRoute()
+const route  = useRoute()
+const router = useRouter()
+
+const auth = useAuthStore()
+
+/*
+ * L'onglet des extractions demande l'habilitation des commandes : une tranche
+ * est une liste de commandes, et le serveur la refuse à qui ne les voit pas.
+ * Il disparaît plutôt que de mener à un refus — un onglet qui tombe en erreur
+ * se lit comme une panne.
+ */
+const ONGLETS = computed(() => [
+  { cle: 'pilotage',      nom: 'Pilotage' },
+  { cle: 'statistiques',  nom: 'Statistiques' },
+  ...(auth.can('orders.view') ? [{ cle: 'extractions', nom: 'Extractions' }] : []),
+])
+
+/*
+ * L'onglet est lu dans l'adresse, pas gardé en mémoire : un lien envoyé à la
+ * gérante doit ouvrir l'écran sur l'onglet qu'on lui montre. Une valeur
+ * inconnue retombe sur le pilotage plutôt que d'afficher une page vide.
+ */
+const onglet = computed(() => {
+  const demande = String(route.query.onglet ?? '')
+
+  return ONGLETS.value.some(o => o.cle === demande) ? demande : 'pilotage'
+})
+
+/*
+ * Onglets déjà ouverts une fois, pour les garder montés ensuite. Alimenté par
+ * l'adresse et non par le clic : le bouton « Précédent » du navigateur change
+ * l'onglet sans passer par `allerA`, et l'onglet retrouvé serait resté vide.
+ */
+const vus = ref(new Set())
+watch(onglet, (cle) => { vus.value = new Set(vus.value).add(cle) }, { immediate: true })
+
+function allerA(cle) {
+  // `replace` et non `push` : l'onglet n'est pas une étape de navigation, et
+  // trois allers-retours ne doivent pas obliger à cliquer trois fois sur
+  // « Précédent » pour sortir de l'écran.
+  router.replace({ query: { ...route.query, onglet: cle } })
+}
 
 const operation      = ref(null)
 const lignes         = ref([])
@@ -296,6 +383,32 @@ onMounted(() => charger())
   text-decoration: none;
 }
 .promo-stock__retour:hover { color: var(--rose-600); }
+
+.promo-stock__onglets {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--cream-200, #f3ece6);
+  padding-bottom: var(--space-2);
+}
+.promo-stock__onglet {
+  padding: 8px 14px;
+  border: 1.5px solid var(--cream-300, #ecdfd4);
+  border-radius: var(--radius-full);
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.promo-stock__onglet:hover { border-color: var(--rose-300, #f3cfdd); color: var(--rose-600); }
+.promo-stock__onglet--actif {
+  border-color: var(--rose-500);
+  background: var(--rose-50);
+  color: var(--rose-600);
+  font-weight: 600;
+}
 
 .promo-stock__sous-titre {
   margin: var(--space-2) 0 0;
