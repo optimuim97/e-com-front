@@ -88,6 +88,16 @@
                   Stock
                 </RouterLink>
                 <button class="btn btn-xs btn-outline" @click="openModal(promo)">Modifier</button>
+                <!-- Une opération se rejoue : mêmes articles, mêmes remises,
+                     période nouvelle. Les ressaisir à la main, c'est refaire
+                     cinquante lignes et en oublier une. -->
+                <button
+                  class="btn btn-xs btn-outline"
+                  title="Reprendre les articles et les remises dans une nouvelle opération"
+                  @click="openModal(promo, { duplicate: true })"
+                >
+                  Dupliquer
+                </button>
                 <button class="btn btn-xs btn-danger" @click="remove(promo)">Supprimer</button>
               </td>
             </tr>
@@ -99,6 +109,7 @@
     <PromotionFormModal
       v-if="modalOpen"
       :promotion="editing"
+      :duplicate="duplicating"
       @close="modalOpen = false"
       @saved="onSaved"
     />
@@ -117,6 +128,9 @@ const promotions = ref([])
 const loading    = ref(true)
 const modalOpen  = ref(false)
 const editing    = ref(null)
+// Copie ou modification : le formulaire part de la même opération, mais
+// n'enregistre pas au même endroit.
+const duplicating = ref(false)
 
 // Conservés d'une visite à l'autre, comme sur les autres listes.
 const filters = usePersistedFilters('promotions', { search: '', type: '', activeOnly: false })
@@ -145,8 +159,9 @@ function debouncedFetch() {
   searchTimer = setTimeout(fetchPromotions, 350)
 }
 
-function openModal(promo = null) {
+function openModal(promo = null, { duplicate = false } = {}) {
   editing.value = promo
+  duplicating.value = duplicate
   modalOpen.value = true
 }
 

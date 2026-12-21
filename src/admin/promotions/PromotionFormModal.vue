@@ -2,13 +2,22 @@
   <div class="modal-overlay" @click.self="$emit('close')">
     <div class="modal modal--lg">
       <header class="modal__header">
-        <h3>{{ promotion ? "Modifier la promotion" : "Nouvelle promotion" }}</h3>
+        <h3>{{ titre }}</h3>
         <button class="modal__close" @click="$emit('close')" aria-label="Fermer">
           ✕
         </button>
       </header>
 
       <div class="modal__body">
+        <!-- Ce qu'une copie reprend, et ce qu'elle ne reprend pas : le dire
+             ici évite d'aller vérifier l'écran Stock après coup. -->
+        <p v-if="duplicate" class="copie-note">
+          Copie de « {{ promotion?.name }} » : les articles et leurs remises
+          sont repris tels quels. <strong>Donnez la nouvelle période.</strong>
+          Le stock engagé, lui, n'est pas copié — il se décide sur le stock du
+          jour, depuis l'écran Stock de la nouvelle opération.
+        </p>
+
         <!-- Identité -->
         <div class="field">
           <label>Nom de la promotion *</label>
@@ -170,17 +179,30 @@
         </p>
 
         <!-- Période -->
-        <div class="field-row">
+        <div
+          ref="blocPeriode"
+          class="field-row"
+          :class="{ 'field-row--requis': duplicate }"
+        >
           <div class="field">
-            <label>Date de début</label>
-            <input v-model="form.starts_at" type="datetime-local" class="input" />
+            <label>Date de début{{ duplicate ? " *" : "" }}</label>
+            <input
+              ref="champDebut"
+              v-model="form.starts_at"
+              type="datetime-local"
+              class="input"
+            />
           </div>
           <div class="field">
-            <label>Date de fin</label>
+            <label>Date de fin{{ duplicate ? " *" : "" }}</label>
             <input v-model="form.ends_at" type="datetime-local" class="input" />
           </div>
         </div>
-        <p class="hint">Laissez vide pour une promotion sans date de début ou de fin.</p>
+        <p v-if="duplicate" class="hint">
+          C'est la seule chose à redonner : c'est elle qui sépare cette
+          opération de celle qu'elle copie.
+        </p>
+        <p v-else class="hint">Laissez vide pour une promotion sans date de début ou de fin.</p>
 
         <!-- Réglages -->
         <div class="field-row">
@@ -254,7 +276,7 @@
       <footer class="modal__footer">
         <button class="btn btn-outline" @click="$emit('close')">Annuler</button>
         <button class="btn btn-primary" :disabled="saving" @click="save">
-          {{ saving ? "Enregistrement…" : "Enregistrer" }}
+          {{ saving ? "Enregistrement…" : duplicate ? "Créer la copie" : "Enregistrer" }}
         </button>
       </footer>
     </div>
@@ -267,11 +289,30 @@ import api from "@/api";
 import { TYPES, SCOPES, DISCOUNT_TYPES } from "./promotion.constants";
 import { useHomeStore } from "@/features/home/home.store";
 
-const props = defineProps({ promotion: { type: Object, default: null } });
+const props = defineProps({
+  promotion: { type: Object, default: null },
+  // Copie : le formulaire part d'une opération existante mais en enregistre
+  // une nouvelle. Même écran pour les deux intentions — un second formulaire
+  // aurait dérivé du premier au premier champ ajouté.
+  duplicate: { type: Boolean, default: false },
+});
 const emit = defineEmits(["close", "saved"]);
 
 const saving = ref(false);
 const error = ref("");
+
+// Le refus d'une copie sans période doit amener l'œil au champ qu'il désigne :
+// le message paraît en bas du formulaire, la période est en son milieu.
+const blocPeriode = ref(null);
+const champDebut = ref(null);
+
+const titre = computed(() =>
+  props.duplicate
+    ? "Dupliquer l'opération"
+    : props.promotion
+      ? "Modifier la promotion"
+      : "Nouvelle promotion"
+);
 
 const form = reactive({
   name: "",
@@ -325,6 +366,15 @@ onMounted(() => {
       value: p.pivot?.value != null ? Number(p.pivot.value) : null,
     })),
   });
+
+  if (!props.duplicate) return;
+
+  // Une copie repart sans période. `activeNow` lit une date de début nulle
+  // comme « déjà commencée » : garder les dates vides et le drapeau actif
+  // lancerait l'opération dans la seconde. `save()` exige donc les deux.
+  form.starts_at = "";
+  form.ends_at = "";
+  form.name = `${props.promotion.name} (copie)`;
 });
 
 // ── Sélection d'articles ────────────────────────────────────────────────
@@ -392,6 +442,19 @@ function previewPrice(product) {
 // ── Enregistrement ──────────────────────────────────────────────────────
 async function save() {
   error.value = "";
+
+  // Refusé ici, là où la correction se fait, et non par le serveur : il
+  // accepte les dates nulles, qui valent « sans limite » pour une opération
+  // ordinaire mais lanceraient une copie à l'instant même.
+  if (props.duplicate && (!form.starts_at || !form.ends_at)) {
+    error.value = "Donnez la période de cette nouvelle opération : début et fin.";
+    blocPeriode.value?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // `preventScroll` : la mise au point replacerait la vue d'un coup sec et
+    // couperait le défilement qu'on vient de lancer.
+    champDebut.value?.focus({ preventScroll: true });
+    return;
+  }
+
   saving.value = true;
   try {
     const payload = {
@@ -424,7 +487,7 @@ async function save() {
           : [],
     };
 
-    if (props.promotion) {
+    if (props.promotion && !props.duplicate) {
       await api.put(`/admin/promotions/${props.promotion.id}`, payload);
     } else {
       await api.post("/admin/promotions", payload);
@@ -469,6 +532,28 @@ async function save() {
 .field-row .field {
   flex: 1;
   min-width: 150px;
+}
+
+/* Copie : le bandeau dit ce qui est repris, l'encadré dit où regarder. Les
+   deux sont nécessaires — sans le second, on lit le bandeau puis on cherche
+   les dates parmi quinze champs. */
+.copie-note {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-left: 3px solid var(--rose-500);
+  background: var(--rose-50, #fdf2f6);
+  border-radius: var(--radius-sm, 6px);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.field-row--requis {
+  padding: var(--space-3);
+  margin-bottom: var(--space-2);
+  border: 1px dashed var(--rose-500);
+  border-radius: var(--radius-sm, 6px);
+}
+.field-row--requis .field {
+  margin-bottom: 0;
 }
 
 .choice-grid {
