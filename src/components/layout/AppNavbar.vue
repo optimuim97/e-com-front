@@ -1,7 +1,34 @@
 <template>
   <header ref="headerEl" class="navbar" :class="{ 'navbar--scrolled': isScrolled, 'navbar--open': mobileMenuOpen }">
+    <!--
+      Mode congé : la banderole prend la place de la bande d'annonce.
+
+      Elle ne se ferme pas, et c'est voulu : « Paiement sécurisé Wave » est une
+      promesse de vente qu'on peut écarter, la date de reprise des livraisons
+      est ce que la cliente a besoin de savoir avant de payer. Les deux l'une
+      au-dessus de l'autre, l'œil n'aurait lu que la première.
+    -->
+    <div
+      class="navbar__conges"
+      v-if="settings.holidayActive && settings.holidayHeadline"
+      role="status"
+    >
+      <div class="navbar__conges-inner container">
+        <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
+        <span class="navbar__conges-texte">
+          <strong class="navbar__conges-titre">{{ settings.holidayHeadline }}</strong>
+          <span v-if="settings.holidayDetail" class="navbar__conges-date">
+            {{ settings.holidayDetail }}
+          </span>
+        </span>
+      </div>
+    </div>
+
     <!-- Bande d'annonce -->
-    <div class="navbar__announce" v-if="settings.announceEnabled && !announceDismissed">
+    <div
+      class="navbar__announce"
+      v-else-if="settings.announceEnabled && !announceDismissed"
+    >
       <div class="navbar__announce-inner container">
         <span>{{ settings.announceText }}</span>
         <button class="navbar__announce-close" @click="announceDismissed = true" :aria-label="$t('common.close')">
@@ -350,6 +377,65 @@ onUnmounted(() => {
   transition: color var(--transition-fast);
 }
 .navbar__announce-close:hover { color: #fff; }
+
+/* ── Banderole de congés ──
+   Beaucoup plus haute et plus sombre que la bande d'annonce, et volontairement.
+   Ce n'est pas une promesse commerciale qu'on écarte d'un œil : c'est ce qui
+   change la date à laquelle la cliente recevra son colis, et elle doit le lire
+   avant de payer, pas après. Pas de bouton de fermeture. */
+.navbar__conges {
+  background: linear-gradient(135deg, #3f2a33 0%, #5a2740 100%);
+  color: #fff;
+  padding: 18px 0;
+  position: relative;
+  z-index: calc(var(--z-sticky) + 1);
+  border-bottom: 3px solid var(--rose-500);
+}
+.navbar__conges-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.navbar__conges-pastille {
+  flex: none;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.navbar__conges-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.navbar__conges-titre {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
+.navbar__conges-date {
+  font-size: 1rem;
+  line-height: 1.35;
+  /* Pas de gris : sur ce fond, la date doit se lire d'aussi loin que le
+     titre — c'est elle que la cliente retient. */
+  color: #ffd9e7;
+}
+
+@media (max-width: 640px) {
+  .navbar__conges {
+    padding: 14px 0;
+  }
+  .navbar__conges-pastille {
+    font-size: 1.375rem;
+  }
+  .navbar__conges-titre {
+    font-size: 1.0625rem;
+  }
+  .navbar__conges-date {
+    font-size: 0.875rem;
+  }
+}
 
 /* ── Navbar principale ── */
 .navbar {

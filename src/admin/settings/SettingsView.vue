@@ -344,6 +344,124 @@
           </div>
 
           <div class="settings-section__body">
+            <!--
+              Mode congé. En tête de l'onglet parce qu'il commande tout ce qui
+              suit : tant qu'il court, aucun délai annoncé plus bas n'est tenu.
+            -->
+            <div class="conges" :class="{ 'conges--on': congesEtat !== 'off' }">
+              <label class="settings-toggle">
+                <button
+                  type="button"
+                  @click="toggle('holiday_mode_enabled')"
+                  class="toggle"
+                  :class="{ 'toggle--on': form.holiday_mode_enabled === 'true' }"
+                >
+                  <span class="toggle__dot"></span>
+                </button>
+                <div class="settings-toggle__text">
+                  <strong>Mode congé</strong>
+                  <span>
+                    La boutique continue de vendre, mais plus rien n'est extrait
+                    ni livré jusqu'à la reprise. Une banderole l'annonce sur le
+                    site.
+                  </span>
+                </div>
+              </label>
+
+              <template v-if="form.holiday_mode_enabled === 'true'">
+                <div class="settings-grid-2">
+                  <div class="field">
+                    <label class="label">Dernière extraction (entrée en congés)</label>
+                    <input
+                      v-model="form.holiday_mode_starts_at"
+                      type="datetime-local"
+                      class="input"
+                    />
+                    <p class="hint">
+                      À cette heure-là, une dernière extraction vide les quatre
+                      zones, puis l'envoi du soir se tait. Vide = tout de suite.
+                    </p>
+                  </div>
+                  <div class="field">
+                    <label class="label">Reprise des livraisons *</label>
+                    <input
+                      v-model="form.holiday_mode_resumes_on"
+                      type="date"
+                      class="input"
+                    />
+                    <p class="hint">
+                      La date annoncée aux clientes, et celle qui met fin aux
+                      congés : ce matin-là, la banderole disparaît et les
+                      extractions repartent seules. Sans elle, le mode reste
+                      inactif — des congés sans fin arrêteraient les extractions
+                      pour de bon.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="settings-grid-2">
+                  <div class="field">
+                    <label class="label">Message de la banderole</label>
+                    <input
+                      v-model="form.holiday_mode_message"
+                      type="text"
+                      class="input"
+                      maxlength="200"
+                      :placeholder="congesPhrase"
+                    />
+                    <p class="hint">Vide = la phrase ci-dessus, avec la date.</p>
+                  </div>
+                  <div class="field">
+                    <label class="label">Message en anglais</label>
+                    <input
+                      v-model="form.holiday_mode_message_en"
+                      type="text"
+                      class="input"
+                      maxlength="200"
+                      placeholder="We are away for the holidays…"
+                    />
+                    <p class="hint">Vide = la version française traduite d'office.</p>
+                  </div>
+                </div>
+
+                <label class="settings-toggle">
+                  <button
+                    type="button"
+                    @click="toggle('holiday_mode_restore_last_run')"
+                    class="toggle"
+                    :class="{ 'toggle--on': form.holiday_mode_restore_last_run === 'true' }"
+                  >
+                    <span class="toggle__dot"></span>
+                  </button>
+                  <div class="settings-toggle__text">
+                    <strong>Reprendre la dernière extraction du soir</strong>
+                    <span>
+                      La dernière extraction de 21 h est annulée et ses commandes
+                      repartent avec celles arrivées depuis, sur une seule
+                      feuille. Les commandes déjà confiées à un livreur ne sont
+                      pas touchées.
+                    </span>
+                  </div>
+                </label>
+
+                <p class="conges__etat" :class="`conges__etat--${congesEtat}`">
+                  <template v-if="congesEtat === 'closed'">
+                    <strong>En congés.</strong> Les extractions automatiques sont
+                    à l'arrêt. Le bouton d'extraction manuelle, lui, reste
+                    disponible.
+                  </template>
+                  <template v-else-if="congesEtat === 'announced'">
+                    <strong>Annoncé.</strong> La banderole est déjà visible ; les
+                    extractions tournent encore jusqu'à l'entrée en congés.
+                  </template>
+                  <template v-else>
+                    <strong>Sans effet.</strong> Donnez une date de reprise
+                    postérieure à aujourd'hui pour que le mode s'applique.
+                  </template>
+                </p>
+              </template>
+            </div>
+
             <div class="settings-grid-2">
               <div class="field">
                 <label class="label">Frais de livraison standard</label>
@@ -1433,6 +1551,15 @@ const form = ref({
   delivery_transit_international_max: "",
   shipping_zones: "",
   shipping_pickup_enabled: "false",
+  // Mode congé. `holiday_mode_swept_at` n'est pas ici : c'est la mémoire de
+  // l'extraction de clôture, écrite par elle seule — l'exposer permettrait de
+  // rejouer un passage déjà fait, ou de le sauter.
+  holiday_mode_enabled: "false",
+  holiday_mode_starts_at: "",
+  holiday_mode_resumes_on: "",
+  holiday_mode_message: "",
+  holiday_mode_message_en: "",
+  holiday_mode_restore_last_run: "false",
   // Paiement
   payment_wave_enabled: "true",
   payment_orange_money_enabled: "true",
@@ -1662,6 +1789,45 @@ const seoDescClass = computed(() => {
 function toggle(key) {
   form.value[key] = form.value[key] === "true" ? "false" : "true";
 }
+
+// ── Mode congé ─────────────────────────────────────────────────────────────
+// Aperçu seulement. L'autorité reste au serveur, qui décide à la fois de la
+// banderole et de l'arrêt des extractions ; ce calcul-ci sert à montrer l'effet
+// de dates pas encore enregistrées, que le serveur n'a donc pas encore vues.
+const congesEtat = computed(() => {
+  const reprise = form.value.holiday_mode_resumes_on;
+
+  if (form.value.holiday_mode_enabled !== "true" || !reprise) return "off";
+
+  const maintenant = new Date();
+  const jourDeReprise = new Date(`${reprise}T00:00:00`);
+
+  if (Number.isNaN(jourDeReprise.getTime()) || maintenant >= jourDeReprise) return "off";
+
+  const debut = form.value.holiday_mode_starts_at;
+  const entree = debut ? new Date(debut) : maintenant;
+
+  return !Number.isNaN(entree.getTime()) && maintenant < entree ? "announced" : "closed";
+});
+
+const congesPhrase = computed(() => {
+  const reprise = form.value.holiday_mode_resumes_on;
+
+  if (!reprise) return "Nous sommes en congés. Les prochaines livraisons reprennent le…";
+
+  const jour = new Date(`${reprise}T00:00:00`);
+
+  if (Number.isNaN(jour.getTime())) return "Nous sommes en congés.";
+
+  const date = jour.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return `Nous sommes en congés. Les prochaines livraisons reprennent le ${date}.`;
+});
 
 // ── Modules ────────────────────────────────────────────────────────────────
 // La liste, les libellés et l'état effectif viennent du serveur : c'est lui
@@ -1959,6 +2125,38 @@ onMounted(async () => {
 }
 .settings-toggle__text {
   flex: 1;
+}
+
+/* ── Mode congé ──
+   Encadré à part, et teinté quand il court : c'est le seul réglage de cet
+   onglet qui annule tous les autres, et il faut le voir en entrant. */
+.conges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--cream-200);
+  border-radius: var(--radius-md);
+}
+.conges--on {
+  border-color: var(--rose-500);
+  background: var(--rose-50, #fdf2f6);
+}
+.conges__etat {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm, 6px);
+  background: #fff;
+  border-left: 3px solid var(--cream-200);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.conges__etat--closed {
+  border-left-color: var(--rose-500);
+}
+.conges__etat--announced {
+  border-left-color: #c89b3c;
 }
 .settings-toggle__text strong {
   display: block;

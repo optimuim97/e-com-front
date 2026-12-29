@@ -81,6 +81,32 @@ export const useSettingsStore = defineStore('settings', () => {
   const shippingZones         = get('shipping_zones', '')
   const shippingPickupEnabled = bool('shipping_pickup_enabled', false)
 
+  /* ── Mode congé ───────────────────────────────────────────────────────────
+   * La boutique vend toujours, mais rien ne part avant la date de reprise.
+   *
+   * Aucun calcul de date ici : le serveur envoie le drapeau et la phrase déjà
+   * écrite. C'est lui qui décide aussi d'arrêter les extractions — deux
+   * calculs séparés auraient fini par se contredire, et la banderole aurait
+   * annoncé des congés un jour où les colis partaient quand même.
+   */
+  const holidayActive = bool('holiday_mode_active', false)
+  /*
+   * Deux morceaux plutôt qu'une phrase : le bandeau affiche le fait en gros et
+   * la date en dessous. Les découper ici, à la recherche d'un point, aurait
+   * coupé de travers le jour où la boutique écrit son propre message.
+   */
+  const holidayPart = (cle) => computed(() => {
+    const enAnglais = (data.value[`${cle}_en`] ?? '').trim()
+    const enFrancais = (data.value[cle] ?? '').trim()
+
+    if (i18n.global.locale.value === 'en') return enAnglais || enFrancais
+    return enFrancais || enAnglais
+  })
+  const holidayHeadline  = holidayPart('holiday_mode_headline')
+  const holidayDetail    = holidayPart('holiday_mode_detail')
+  const holidayBanner    = holidayPart('holiday_mode_banner')
+  const holidayResumesOn = get('holiday_mode_resumes_on', '')
+
   /* ── Paiement ─────────────────────────────────────────────────────────── */
   const paymentWaveEnabled        = bool('payment_wave_enabled',         true)
   const paymentOrangeMoneyEnabled = bool('payment_orange_money_enabled', true)
@@ -228,6 +254,8 @@ export const useSettingsStore = defineStore('settings', () => {
     heroImageUrl, heroImages,
     // Announce
     announceText, announceEnabled,
+    // Mode congé
+    holidayActive, holidayHeadline, holidayDetail, holidayBanner, holidayResumesOn,
     // Réseaux sociaux
     socialFacebook, socialInstagram, socialTikTok,
     socialYouTube, socialTwitter, socialPinterest,
