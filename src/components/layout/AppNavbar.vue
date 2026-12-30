@@ -7,13 +7,34 @@
       promesse de vente qu'on peut écarter, la date de reprise des livraisons
       est ce que la cliente a besoin de savoir avant de payer. Les deux l'une
       au-dessus de l'autre, l'œil n'aurait lu que la première.
+
+      Mais un message qu'on ne lit qu'une fois n'a pas à occuper le haut de
+      chaque page : dépliée à l'arrivée, la banderole se replie en une ligne
+      dès la page suivante. Visible une fois, présente toujours, encombrante
+      jamais. Le détail reste à un clic, et la date — le seul renseignement
+      qu'on vient chercher — ne quitte pas l'écran.
     -->
     <div
       class="navbar__conges"
+      :class="{ 'navbar__conges--replie': !congesDeplie }"
       v-if="settings.holidayActive && settings.holidayHeadline"
       role="status"
     >
-      <div class="navbar__conges-inner container">
+      <!-- Replié : une ligne, cliquable sur toute sa largeur. -->
+      <button
+        v-if="!congesDeplie"
+        type="button"
+        class="navbar__conges-ligne container"
+        :aria-expanded="false"
+        @click="basculerConges"
+      >
+        <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
+        <span class="navbar__conges-resume">{{ settings.holidayShort || settings.holidayHeadline }}</span>
+        <span class="navbar__conges-plus">En savoir plus</span>
+        <span class="navbar__conges-chevron" aria-hidden="true">▾</span>
+      </button>
+
+      <div v-else class="navbar__conges-inner container">
         <p class="navbar__conges-titre">
           <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
           {{ settings.holidayHeadline }}
@@ -34,6 +55,16 @@
         <p v-if="settings.holidayFootnote" class="navbar__conges-merci">
           {{ settings.holidayFootnote }}
         </p>
+
+        <button
+          type="button"
+          class="navbar__conges-reduire"
+          :aria-expanded="true"
+          aria-label="Réduire l'annonce de congés"
+          @click="basculerConges"
+        >
+          <span aria-hidden="true">▴</span>
+        </button>
       </div>
     </div>
 
@@ -292,6 +323,37 @@ const homeStore = useHomeStore()
 const isScrolled = ref(false)
 const mobileMenuOpen = ref(false)
 const announceDismissed = ref(false)
+
+/*
+ * La banderole de congés : dépliée une fois, puis repliée.
+ *
+ * Le repère vit dans sessionStorage et non dans localStorage : une visite plus
+ * tard, la cliente revoit le message en entier. Les congés durent deux
+ * semaines, et celle qui revient le 5 janvier n'a pas à se souvenir de ce
+ * qu'elle a lu le 30 décembre.
+ *
+ * Elle est consultée une seule fois, au montage, et non à chaque rendu : le
+ * repère est posé dans la foulée, si bien que la page suivante la trouve
+ * repliée. Un clic de la cliente l'emporte ensuite sur tout, dans les deux
+ * sens.
+ */
+const CONGES_VU = 'conges_message_vu'
+const congesDeplie = ref(false)
+
+function basculerConges() {
+  congesDeplie.value = !congesDeplie.value
+}
+
+onMounted(() => {
+  try {
+    congesDeplie.value = !sessionStorage.getItem(CONGES_VU)
+    sessionStorage.setItem(CONGES_VU, '1')
+  } catch {
+    // Navigation privée, stockage refusé : la banderole reste repliée. La
+    // ligne courte porte déjà la date, et « En savoir plus » fait le reste.
+    congesDeplie.value = false
+  }
+})
 const productsOpen = ref(false)
 const productLines = ref([])
 
@@ -405,9 +467,59 @@ onUnmounted(() => {
   border-bottom: 3px solid var(--rose-500);
 }
 
-/* Une colonne centrée, et non une ligne : les quatre morceaux ne se lisent
-   pas de la même façon, et les aligner côte à côte les mettrait sur un pied
-   d'égalité qu'ils n'ont pas. */
+/* Repliée, la banderole redevient un liseré : assez présente pour qu'on sache
+   que la boutique est en congés, assez mince pour qu'on l'oublie. */
+.navbar__conges--replie {
+  padding: 0;
+  border-bottom-width: 2px;
+}
+
+/* ── Ligne repliée ── */
+.navbar__conges-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px var(--space-4);
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.navbar__conges-ligne:hover .navbar__conges-plus,
+.navbar__conges-ligne:focus-visible .navbar__conges-plus {
+  border-bottom-color: currentColor;
+}
+.navbar__conges-ligne:focus-visible {
+  outline: 2px solid #ffd9e7;
+  outline-offset: -3px;
+}
+
+.navbar__conges-resume {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+/* L'invitation reste en retrait : c'est la date qui doit retenir l'œil, pas
+   le lien qui mène au reste. */
+.navbar__conges-plus {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #ffd9e7;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease;
+}
+.navbar__conges-chevron {
+  display: none;
+}
+
+/* ── Banderole dépliée ── */
 .navbar__conges-inner {
   display: flex;
   flex-direction: column;
@@ -421,6 +533,10 @@ onUnmounted(() => {
   line-height: 1;
   vertical-align: -0.125em;
   margin-right: 6px;
+}
+.navbar__conges--replie .navbar__conges-pastille {
+  font-size: 1.125rem;
+  margin-right: 0;
 }
 
 .navbar__conges-titre {
@@ -466,6 +582,32 @@ onUnmounted(() => {
   color: rgba(255, 255, 255, 0.72);
 }
 
+/* Dans le coin plutôt qu'en dessous : une ligne de plus pour un bouton
+   secondaire, c'est trente pixels pris à la page sur chaque visite. */
+.navbar__conges-reduire {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.navbar__conges-reduire:hover,
+.navbar__conges-reduire:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
 @media (max-width: 640px) {
   .navbar__conges {
     padding: 16px 0 14px;
@@ -490,6 +632,36 @@ onUnmounted(() => {
   }
   .navbar__conges-merci {
     font-size: 0.75rem;
+  }
+
+  /* Sur téléphone, « En savoir plus » devient un chevron : le libellé en
+     toutes lettres poussait la ligne sur trois rangées, et un bandeau replié
+     de cent pixels n'est plus un bandeau replié. */
+  .navbar__conges-ligne {
+    gap: 8px;
+    padding: 9px var(--space-3);
+  }
+  .navbar__conges-resume {
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+  .navbar__conges-plus {
+    display: none;
+  }
+  .navbar__conges-chevron {
+    display: block;
+    flex: none;
+    font-size: 0.875rem;
+    color: #ffd9e7;
+  }
+  .navbar__conges--replie .navbar__conges-pastille {
+    display: none;
+  }
+  .navbar__conges-reduire {
+    top: 6px;
+    right: 8px;
+    width: 26px;
+    height: 26px;
   }
 }
 
