@@ -148,7 +148,7 @@ const navColumns = computed(() => [
     title: t('footer.navTitle'),
     links: [
       { label: t('footer.navHome'),     to: '/' },
-      { label: t('footer.navProducts'), to: '/produits' },
+      { label: t('footer.navProducts'), to: '/products' },
       { label: t('footer.navCare'),     to: '/programme' },
       { label: t('footer.navBlog'),     to: '/blog' },
       { label: t('footer.navAbout'),    to: '/a-propos' },
@@ -160,9 +160,9 @@ const navColumns = computed(() => [
     links: [
       { label: t('footer.infoDelivery'),  to: '/livraison' },
       { label: t('footer.infoFaq'),       to: '/faq' },
-      { label: t('footer.infoAccount'),   to: '/compte' },
-      { label: t('footer.infoWishlist'),  to: '/favoris' },
-      { label: t('footer.infoTracking'),  to: '/suivi' },
+      { label: t('footer.infoAccount'),   to: '/profil' },
+      { label: t('footer.infoWishlist'),  to: '/wishlist' },
+      { label: t('footer.infoTracking'),  to: '/orders' },
     ],
   },
 ])
