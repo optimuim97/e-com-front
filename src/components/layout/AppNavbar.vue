@@ -14,13 +14,26 @@
       role="status"
     >
       <div class="navbar__conges-inner container">
-        <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
-        <span class="navbar__conges-texte">
-          <strong class="navbar__conges-titre">{{ settings.holidayHeadline }}</strong>
-          <span v-if="settings.holidayDetail" class="navbar__conges-date">
-            {{ settings.holidayDetail }}
-          </span>
-        </span>
+        <p class="navbar__conges-titre">
+          <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
+          {{ settings.holidayHeadline }}
+        </p>
+
+        <p v-if="settings.holidayBody" class="navbar__conges-corps">
+          {{ settings.holidayBody }}
+        </p>
+
+        <!-- La date dans sa pastille : c'est le seul renseignement que la
+             cliente vient chercher, et le seul qu'elle doit retrouver sans
+             relire le reste. -->
+        <p v-if="settings.holidayDate" class="navbar__conges-date">
+          <span aria-hidden="true">📦</span>
+          {{ settings.holidayDate }}
+        </p>
+
+        <p v-if="settings.holidayFootnote" class="navbar__conges-merci">
+          {{ settings.holidayFootnote }}
+        </p>
       </div>
     </div>
 
@@ -386,54 +399,97 @@ onUnmounted(() => {
 .navbar__conges {
   background: linear-gradient(135deg, #3f2a33 0%, #5a2740 100%);
   color: #fff;
-  padding: 18px 0;
+  padding: 20px 0 18px;
   position: relative;
   z-index: calc(var(--z-sticky) + 1);
   border-bottom: 3px solid var(--rose-500);
 }
+
+/* Une colonne centrée, et non une ligne : les quatre morceaux ne se lisent
+   pas de la même façon, et les aligner côte à côte les mettrait sur un pied
+   d'égalité qu'ils n'ont pas. */
 .navbar__conges-inner {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
+  gap: 8px;
   text-align: center;
 }
+
 .navbar__conges-pastille {
-  flex: none;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   line-height: 1;
+  vertical-align: -0.125em;
+  margin-right: 6px;
 }
-.navbar__conges-texte {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+
 .navbar__conges-titre {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  line-height: 1.2;
 }
-.navbar__conges-date {
+
+.navbar__conges-corps {
+  margin: 0;
   font-size: 1rem;
+  line-height: 1.4;
+  max-width: 48ch;
+  /* Le seul morceau en retrait : la cliente le lit une fois, pas à chaque
+     visite. */
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* La date est détachée du texte parce qu'on la cherche du regard : encadrée,
+   elle se retrouve sans relire la phrase au-dessus. */
+.navbar__conges-date {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 217, 231, 0.45);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #ffe3ee;
+}
+
+.navbar__conges-merci {
+  margin: 0;
+  font-size: 0.875rem;
   line-height: 1.35;
-  /* Pas de gris : sur ce fond, la date doit se lire d'aussi loin que le
-     titre — c'est elle que la cliente retient. */
-  color: #ffd9e7;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 @media (max-width: 640px) {
   .navbar__conges {
-    padding: 14px 0;
+    padding: 16px 0 14px;
+  }
+  .navbar__conges-inner {
+    gap: 7px;
   }
   .navbar__conges-pastille {
-    font-size: 1.375rem;
+    font-size: 1.25rem;
+    margin-right: 4px;
   }
   .navbar__conges-titre {
     font-size: 1.0625rem;
+    letter-spacing: 0.02em;
+  }
+  .navbar__conges-corps {
+    font-size: 0.875rem;
   }
   .navbar__conges-date {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
+    padding: 6px 13px;
+  }
+  .navbar__conges-merci {
+    font-size: 0.75rem;
   }
 }
 

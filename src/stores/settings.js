@@ -103,7 +103,9 @@ export const useSettingsStore = defineStore('settings', () => {
     return enFrancais || enAnglais
   })
   const holidayHeadline  = holidayPart('holiday_mode_headline')
-  const holidayDetail    = holidayPart('holiday_mode_detail')
+  const holidayBody      = holidayPart('holiday_mode_body')
+  const holidayDate      = holidayPart('holiday_mode_date')
+  const holidayFootnote  = holidayPart('holiday_mode_footnote')
   const holidayBanner    = holidayPart('holiday_mode_banner')
   const holidayResumesOn = get('holiday_mode_resumes_on', '')
 
@@ -255,7 +257,8 @@ export const useSettingsStore = defineStore('settings', () => {
     // Announce
     announceText, announceEnabled,
     // Mode congé
-    holidayActive, holidayHeadline, holidayDetail, holidayBanner, holidayResumesOn,
+    holidayActive, holidayHeadline, holidayBody, holidayDate, holidayFootnote,
+    holidayBanner, holidayResumesOn,
     // Réseaux sociaux
     socialFacebook, socialInstagram, socialTikTok,
     socialYouTube, socialTwitter, socialPinterest,

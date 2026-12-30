@@ -402,24 +402,28 @@
                 <div class="settings-grid-2">
                   <div class="field">
                     <label class="label">Message de la banderole</label>
-                    <input
+                    <textarea
                       v-model="form.holiday_mode_message"
-                      type="text"
-                      class="input"
-                      maxlength="200"
+                      class="input conges__message"
+                      rows="4"
+                      maxlength="400"
                       :placeholder="congesPhrase"
-                    />
-                    <p class="hint">Vide = la phrase ci-dessus, avec la date.</p>
+                    ></textarea>
+                    <p class="hint">
+                      Une ligne par étage de la banderole : titre, phrase, date,
+                      remerciement. Vide = le texte ci-contre, avec la date du jour
+                      de reprise.
+                    </p>
                   </div>
                   <div class="field">
                     <label class="label">Message en anglais</label>
-                    <input
+                    <textarea
                       v-model="form.holiday_mode_message_en"
-                      type="text"
-                      class="input"
-                      maxlength="200"
+                      class="input conges__message"
+                      rows="4"
+                      maxlength="400"
                       placeholder="We are away for the holidays…"
-                    />
+                    ></textarea>
                     <p class="hint">Vide = la version française traduite d'office.</p>
                   </div>
                 </div>
@@ -1813,11 +1817,14 @@ const congesEtat = computed(() => {
 const congesPhrase = computed(() => {
   const reprise = form.value.holiday_mode_resumes_on;
 
-  if (!reprise) return "Nous sommes en congés. Les prochaines livraisons reprennent le…";
+  const titre = `${form.value.shop_name || "La boutique"} est en congés`;
+  const corps = "Vous pouvez toujours passer vos précommandes sur le site.";
+  const merci = "Merci pour votre fidélité et votre patience.";
+  const jour = reprise ? new Date(`${reprise}T00:00:00`) : null;
 
-  const jour = new Date(`${reprise}T00:00:00`);
-
-  if (Number.isNaN(jour.getTime())) return "Nous sommes en congés.";
+  if (!jour || Number.isNaN(jour.getTime())) {
+    return [titre, corps, merci].join("\n");
+  }
 
   const date = jour.toLocaleDateString("fr-FR", {
     weekday: "long",
@@ -1826,7 +1833,12 @@ const congesPhrase = computed(() => {
     year: "numeric",
   });
 
-  return `Nous sommes en congés. Les prochaines livraisons reprennent le ${date}.`;
+  return [
+    titre,
+    corps,
+    `Les prochaines livraisons reprennent le ${date}`,
+    merci,
+  ].join("\n");
 });
 
 // ── Modules ────────────────────────────────────────────────────────────────
@@ -2143,6 +2155,16 @@ onMounted(async () => {
   border-color: var(--rose-500);
   background: var(--rose-50, #fdf2f6);
 }
+/* Le texte garde ses retours à la ligne : chacun est un étage de la
+   banderole, et les voir séparés dit la mise en page mieux qu'une phrase
+   d'aide. */
+.conges__message {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
 .conges__etat {
   margin: 0;
   padding: var(--space-3);
