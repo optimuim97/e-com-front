@@ -29,8 +29,26 @@
         @click="basculerConges"
       >
         <span class="navbar__conges-pastille" aria-hidden="true">🌿</span>
+
+        <!--
+          Le message entier défile : repliée, la banderole n'a rien perdu, elle
+          a cessé de tout montrer d'un coup. Deux copies à la suite pour que la
+          boucle ne laisse jamais de blanc, et la seconde est cachée aux
+          lecteurs d'écran, qui liraient le message deux fois.
+        -->
+        <span class="navbar__conges-defile">
+          <span class="navbar__conges-piste">
+            <span class="navbar__conges-passage">{{ messageDefilant }}</span>
+            <span class="navbar__conges-passage" aria-hidden="true">{{ messageDefilant }}</span>
+          </span>
+        </span>
+
+        <!--
+          Pour qui a demandé moins d'animations : la ligne courte, immobile.
+          L'échange se fait en CSS, les deux étant rendus.
+        -->
         <span class="navbar__conges-resume">{{ settings.holidayShort || settings.holidayHeadline }}</span>
-        <span class="navbar__conges-plus">En savoir plus</span>
+
         <span class="navbar__conges-chevron" aria-hidden="true">▾</span>
       </button>
 
@@ -325,35 +343,65 @@ const mobileMenuOpen = ref(false)
 const announceDismissed = ref(false)
 
 /*
- * La banderole de congés : dépliée une fois, puis repliée.
+ * La banderole de congés : dépliée à l'arrivée, repliée dès qu'on défile.
+ *
+ * Le défilement est le bon signal : il dit que la cliente en a fini avec le
+ * haut de la page et veut voir la boutique. La replier à ce moment-là ne lui
+ * prend rien — elle quittait déjà cette zone des yeux.
  *
  * Le repère vit dans sessionStorage et non dans localStorage : une visite plus
  * tard, la cliente revoit le message en entier. Les congés durent deux
  * semaines, et celle qui revient le 5 janvier n'a pas à se souvenir de ce
  * qu'elle a lu le 30 décembre.
  *
- * Elle est consultée une seule fois, au montage, et non à chaque rendu : le
- * repère est posé dans la foulée, si bien que la page suivante la trouve
- * repliée. Un clic de la cliente l'emporte ensuite sur tout, dans les deux
- * sens.
+ * Il n'est posé qu'au moment où la banderole se replie pour de bon, et non au
+ * montage : une page trop courte pour être défilée n'a rien montré, et la
+ * suivante doit donc la montrer encore.
  */
+const messageDefilant = computed(() => settings.holidayBanner
+  || [settings.holidayHeadline, settings.holidayBody, settings.holidayDate]
+    .filter(Boolean).join(' · '))
+
 const CONGES_VU = 'conges_message_vu'
 const congesDeplie = ref(false)
 
+// La cliente a touché à la banderole : le défilement ne décide plus à sa place.
+let congesPilote = false
+
+function marquerCongesVu() {
+  try {
+    sessionStorage.setItem(CONGES_VU, '1')
+  } catch {
+    // Navigation privée : rien à retenir, la banderole se dépliera encore.
+  }
+}
+
 function basculerConges() {
   congesDeplie.value = !congesDeplie.value
+  congesPilote = true
+  if (!congesDeplie.value) marquerCongesVu()
+}
+
+function replierAuDefilement() {
+  if (congesPilote || !congesDeplie.value || window.scrollY < 60) return
+  congesDeplie.value = false
+  marquerCongesVu()
 }
 
 onMounted(() => {
+  let dejaVu = false
   try {
-    congesDeplie.value = !sessionStorage.getItem(CONGES_VU)
-    sessionStorage.setItem(CONGES_VU, '1')
+    dejaVu = !!sessionStorage.getItem(CONGES_VU)
   } catch {
-    // Navigation privée, stockage refusé : la banderole reste repliée. La
-    // ligne courte porte déjà la date, et « En savoir plus » fait le reste.
-    congesDeplie.value = false
+    dejaVu = false
   }
+  congesDeplie.value = !dejaVu
+
+  // La page peut être restaurée déjà défilée : inutile d'ouvrir la banderole
+  // pour la refermer dans la foulée.
+  replierAuDefilement()
 })
+
 const productsOpen = ref(false)
 const productLines = ref([])
 
@@ -411,6 +459,7 @@ watch(spacerHeight, (h) => {
 
 function handleScroll() {
   isScrolled.value = window.scrollY > 16
+  replierAuDefilement()
 }
 
 onMounted(async () => {
@@ -489,34 +538,81 @@ onUnmounted(() => {
   text-align: center;
   cursor: pointer;
 }
-.navbar__conges-ligne:hover .navbar__conges-plus,
-.navbar__conges-ligne:focus-visible .navbar__conges-plus {
-  border-bottom-color: currentColor;
+.navbar__conges-ligne:hover .navbar__conges-chevron,
+.navbar__conges-ligne:focus-visible .navbar__conges-chevron {
+  color: #fff;
 }
 .navbar__conges-ligne:focus-visible {
   outline: 2px solid #ffd9e7;
   outline-offset: -3px;
 }
 
+/* ── Message défilant ──
+   Il prend toute la largeur restante : c'est lui qui porte le message, la
+   pastille et le chevron ne font que l'encadrer. */
+.navbar__conges-defile {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  /* Les bords s'estompent, sinon le texte semble coupé net au milieu d'un
+     mot à chaque tour. */
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.navbar__conges-piste {
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: conges-defile 32s linear infinite;
+}
+
+/* La course s'arrête sous le curseur et au clavier : un texte qui bouge est
+   un texte qu'on ne peut pas relire, et c'est justement ce qu'on fait quand
+   on s'y arrête. */
+.navbar__conges-ligne:hover .navbar__conges-piste,
+.navbar__conges-ligne:focus-visible .navbar__conges-piste {
+  animation-play-state: paused;
+}
+
+.navbar__conges-passage {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  /* L'écart entre la fin d'un tour et le début du suivant. */
+  padding-right: 4rem;
+}
+
+/* Deux copies : la piste recule de la moitié de sa largeur, et la seconde
+   prend exactement la place de la première. Le raccord est invisible. */
+@keyframes conges-defile {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* La ligne immobile ne sert qu'à qui refuse les animations. */
 .navbar__conges-resume {
+  display: none;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.01em;
 }
 
-/* L'invitation reste en retrait : c'est la date qui doit retenir l'œil, pas
-   le lien qui mène au reste. */
-.navbar__conges-plus {
-  flex: none;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #ffd9e7;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.15s ease;
+@media (prefers-reduced-motion: reduce) {
+  .navbar__conges-defile {
+    display: none;
+  }
+  .navbar__conges-resume {
+    display: block;
+  }
 }
+
 .navbar__conges-chevron {
-  display: none;
+  flex: none;
+  font-size: 0.875rem;
+  color: #ffd9e7;
 }
 
 /* ── Banderole dépliée ── */
@@ -612,6 +708,11 @@ onUnmounted(() => {
   .navbar__conges {
     padding: 16px 0 14px;
   }
+  /* Répétée ici : la règle ci-dessus a la même force et vient après, si bien
+     qu'elle rendait trente pixels de marge au bandeau replié. */
+  .navbar__conges--replie {
+    padding: 0;
+  }
   .navbar__conges-inner {
     gap: 7px;
   }
@@ -641,18 +742,14 @@ onUnmounted(() => {
     gap: 8px;
     padding: 9px var(--space-3);
   }
-  .navbar__conges-resume {
+  .navbar__conges-resume,
+  .navbar__conges-passage {
     font-size: 0.8125rem;
-    text-align: left;
   }
-  .navbar__conges-plus {
-    display: none;
-  }
-  .navbar__conges-chevron {
-    display: block;
-    flex: none;
-    font-size: 0.875rem;
-    color: #ffd9e7;
+  /* Moins large, donc plus de chemin à parcourir : sans cela un tour durerait
+     une minute et la date n'arriverait jamais. */
+  .navbar__conges-piste {
+    animation-duration: 24s;
   }
   .navbar__conges--replie .navbar__conges-pastille {
     display: none;
