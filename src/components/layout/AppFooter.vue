@@ -102,7 +102,12 @@
           {{ $t('footer.copyright', { year: currentYear, shopName: settings.shopName }) }}
         </p>
         <div class="footer__bottom-links">
-          <RouterLink to="/confidentialite" class="footer__bottom-link">{{ $t('footer.privacy') }}</RouterLink>
+          <!--
+            Un lien ordinaire et non un RouterLink : cette page est rendue par
+            Laravel en Blade, pas par le SPA. Une navigation côté client
+            chercherait une route Vue qui n'existe pas et finirait sur le 404.
+          -->
+          <a href="/politique-de-confidentialite" class="footer__bottom-link">{{ $t('footer.privacy') }}</a>
           <RouterLink to="/cgv" class="footer__bottom-link">{{ $t('footer.terms') }}</RouterLink>
           <RouterLink to="/cookies" class="footer__bottom-link">{{ $t('footer.cookies') }}</RouterLink>
           <RouterLink to="/mentions-legales" class="footer__bottom-link">{{ $t('footer.legal') }}</RouterLink>
