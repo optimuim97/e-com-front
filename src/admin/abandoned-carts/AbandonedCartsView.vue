@@ -5,7 +5,10 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">Paniers abandonnés</h1>
-        <p class="page-subtitle">Suivi des relances email J+1 &amp; J+3 via Brevo.</p>
+        <p class="page-subtitle">
+          Relances automatiques à J+1 et J+3. Un panier disparaît de cette liste
+          dès que la cliente commande, ou au bout de 7 jours.
+        </p>
       </div>
     </div>
 
@@ -47,6 +50,16 @@
           <p class="stat-card__label">Relances J+3 envoyées</p>
         </div>
       </div>
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <div class="stat-card__body">
+          <p class="stat-card__value">{{ stats.recovered }}</p>
+          <p class="stat-card__label">Paniers récupérés</p>
+        </div>
+      </div>
+
       <!-- Cumul réservé : le serveur ne l'envoie qu'avec `finance.view`. -->
       <div v-if="stats.revenue_at_risk !== null" class="stat-card stat-card--wide">
         <div class="stat-card__icon stat-card__icon--green">
@@ -66,20 +79,13 @@
         <option value="no_reminder">Sans relance</option>
         <option value="j1_sent">J+1 envoyé</option>
         <option value="j3_sent">J+3 envoyé</option>
+        <option value="recovered">Récupérés (commandé depuis)</option>
       </select>
-    </div>
 
-    <!-- Brevo config notice -->
-    <div class="brevo-notice">
-      <span class="brevo-notice__icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      </span>
-      <div>
-        <strong>Configuration Brevo requise</strong> — Les relances s'envoient automatiquement toutes les heures via
-        <code>php artisan cart:send-abandonment-reminders</code>.
-        Configurez <code>MAIL_HOST=smtp-relay.brevo.com</code>, <code>MAIL_USERNAME</code> et <code>MAIL_PASSWORD</code>
-        dans votre <code>.env</code>.
-      </div>
+      <p v-if="filter === 'recovered'" class="filters-bar__note">
+        Ces clientes ont commandé après avoir laissé leur panier. Aucune relance
+        ne leur est envoyée.
+      </p>
     </div>
 
     <!-- Table -->
@@ -92,7 +98,10 @@
             <th>Client</th>
             <th>Email</th>
             <th>Articles</th>
-            <th>Valeur</th>
+            <!-- Retirée plutôt que remplie de tirets : une colonne vide
+                 n'apprend rien et prend la place d'une qui dirait quelque
+                 chose. -->
+            <th v-if="montantsVisibles">Valeur</th>
             <th>Abandonné le</th>
             <th>J+1</th>
             <th>J+3</th>
@@ -105,7 +114,7 @@
             <td>
               <span class="badge badge-items">{{ cart.items_count }} article{{ cart.items_count > 1 ? 's' : '' }}</span>
             </td>
-            <td class="font-semibold text-rose">{{ formatPrice(cart.subtotal) }}</td>
+            <td v-if="montantsVisibles" class="font-semibold text-rose">{{ formatPrice(cart.subtotal) }}</td>
             <td class="text-muted text-sm">{{ cart.abandoned_at }}</td>
             <td>
               <span v-if="cart.reminder_1_sent_at" class="badge badge--success" :title="cart.reminder_1_sent_at">
@@ -139,7 +148,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import api from '@/api'
 import AdminPagination from '@/admin/components/AdminPagination.vue'
 
@@ -149,6 +158,10 @@ const meta    = ref(null)
 const loading = ref(false)
 const page    = ref(1)
 const filter  = ref('')
+
+// Dicté par le serveur, et non deviné ici : lui seul connaît les permissions,
+// et un écran qui décide de son côté finit par montrer une colonne vide.
+const montantsVisibles = computed(() => meta.value?.can_see_amounts === true)
 
 async function loadStats() {
   try {
@@ -171,10 +184,19 @@ async function load(p = 1) {
   }
 }
 
+/*
+ * Un montant absent s'écrit « — », jamais « 0 F ».
+ *
+ * Le serveur renvoie `null` quand la permission finance.view manque ; le
+ * remplacer par zéro faisait lire « il n'y a rien à récupérer » là où il
+ * fallait lire « ce n'est pas votre affaire ».
+ */
 function formatPrice(val) {
+  if (val === null || val === undefined) return '—'
+
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency', currency: 'XOF', maximumFractionDigits: 0
-  }).format(val ?? 0)
+  }).format(val)
 }
 
 onMounted(() => { loadStats(); load(1) })
@@ -192,9 +214,12 @@ onMounted(() => { loadStats(); load(1) })
 .page-subtitle { color: var(--gray-400); font-size: 0.875rem; margin-top: 2px; }
 
 /* Stats */
+/* Les colonnes se déduisent de la place disponible : la carte du cumul
+   n'apparaît qu'avec finance.view, et une grille figée à quatre laissait
+   selon les cas un trou ou une carte orpheline sur sa ligne. */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: var(--space-4);
 }
 
@@ -208,8 +233,10 @@ onMounted(() => { loadStats(); load(1) })
   gap: var(--space-4);
 }
 
+/* Le cumul tient la ligne entière : c'est le chiffre qu'on vient chercher,
+   et le mettre à la taille des autres le noierait parmi eux. */
 .stat-card--wide {
-  grid-column: span 4;
+  grid-column: 1 / -1;
 }
 
 .stat-card__icon {
@@ -233,29 +260,11 @@ onMounted(() => { loadStats(); load(1) })
 
 /* Filters */
 .filters-bar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
-.filters-bar .input { max-width: 200px; }
-
-/* Brevo notice */
-.brevo-notice {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
+.filters-bar .input { max-width: 240px; }
+.filters-bar__note {
   font-size: 0.8125rem;
-  color: #1e40af;
-  line-height: 1.6;
-}
-
-.brevo-notice__icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 2px; }
-.brevo-notice code {
-  background: rgba(30,64,175,0.1);
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-family: monospace;
-  font-size: 0.8rem;
+  color: var(--gray-500);
+  margin: 0;
 }
 
 /* Table */
@@ -320,13 +329,13 @@ onMounted(() => { loadStats(); load(1) })
 }
 .pagination__info { font-size: 0.875rem; color: var(--gray-500); }
 
-@media (max-width: 900px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .stat-card--wide { grid-column: span 2; }
-}
+/* Le tableau garde sept colonnes : sur un écran étroit il se fait pousser
+   plutôt que se tasser, les dates étant illisibles coupées en deux. */
+.table-card { overflow-x: auto; }
+.data-table { min-width: 720px; }
 
 @media (max-width: 540px) {
   .stats-grid { grid-template-columns: 1fr; }
-  .stat-card--wide { grid-column: span 1; }
+  .stat-card__value { font-size: 1.5rem; }
 }
 </style>

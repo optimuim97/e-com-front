@@ -108,9 +108,7 @@
             chercherait une route Vue qui n'existe pas et finirait sur le 404.
           -->
           <a href="/politique-de-confidentialite" class="footer__bottom-link">{{ $t('footer.privacy') }}</a>
-          <RouterLink to="/cgv" class="footer__bottom-link">{{ $t('footer.terms') }}</RouterLink>
-          <RouterLink to="/cookies" class="footer__bottom-link">{{ $t('footer.cookies') }}</RouterLink>
-          <RouterLink to="/mentions-legales" class="footer__bottom-link">{{ $t('footer.legal') }}</RouterLink>
+          <a href="/mentions-legales" class="footer__bottom-link">{{ $t('footer.legal') }}</a>
         </div>
         <!-- Modes de paiement -->
         <div class="footer__payments">
@@ -163,8 +161,6 @@ const navColumns = computed(() => [
   {
     title: t('footer.infoTitle'),
     links: [
-      { label: t('footer.infoDelivery'),  to: '/livraison' },
-      { label: t('footer.infoFaq'),       to: '/faq' },
       { label: t('footer.infoAccount'),   to: '/profil' },
       { label: t('footer.infoWishlist'),  to: '/wishlist' },
       { label: t('footer.infoTracking'),  to: '/orders' },
